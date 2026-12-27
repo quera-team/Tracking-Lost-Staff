@@ -1,0 +1,262 @@
+// Lost & Found — Database Design Proposal V1.0
+// PostgreSQL-oriented logical ERD. Confirm open questions before migrations.
+
+Table users {
+  id uuid [pk]
+  username varchar(80) [not null, unique]
+  full_name varchar(150) [not null]
+  password_hash text [not null]
+  role varchar(20) [not null, note: 'PASSENGER | OPERATOR']
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table vehicles {
+  id uuid [pk]
+  vehicle_code varchar(30) [not null, unique]
+  plate_number varchar(20)
+  vehicle_type varchar(50) [not null]
+  brand varchar(80)
+  model varchar(80)
+  color varchar(50)
+  created_at timestamptz [not null]
+  indexes {
+    plate_number
+  }
+}
+
+Table trips {
+  id uuid [pk]
+  passenger_id uuid [not null]
+  vehicle_id uuid [not null]
+  started_at timestamptz [not null]
+  ended_at timestamptz
+  origin text
+  destination text
+  created_at timestamptz [not null]
+  indexes {
+    (id, passenger_id) [unique]
+    (passenger_id, started_at)
+  }
+}
+
+Table item_categories {
+  id uuid [pk]
+  code varchar(50) [not null, unique]
+  title varchar(100) [not null]
+  is_active boolean [not null, default: true]
+}
+
+Table cases {
+  id uuid [pk]
+  tracking_code varchar(30) [not null, unique]
+  passenger_id uuid [not null]
+  trip_id uuid [not null]
+  category_id uuid [not null]
+  title varchar(180) [not null]
+  description text [not null]
+  item_attributes jsonb [not null, default: '{}']
+  lost_location text
+  lost_at timestamptz
+  status varchar(30) [not null, note: 'AI_ACTIVE | WAITING_FOR_OPERATOR | IN_PROGRESS | CLOSED']
+  closure_type varchar(30) [note: 'DELIVERED | WITHOUT_DELIVERY']
+  current_operator_id uuid
+  closure_reason_code varchar(50) [note: 'ITEM_DELIVERED | PASSENGER_FOUND_ELSEWHERE | ITEM_NOT_FOUND | PASSENGER_CANCELLED | OTHER']
+  closure_reason text
+  closed_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (status, created_at)
+    (current_operator_id, status)
+    (passenger_id, created_at)
+  }
+}
+
+Table messages {
+  id uuid [pk]
+  case_id uuid [not null]
+  idempotency_key uuid [not null]
+  sender_type varchar(20) [not null, note: 'PASSENGER | AI | OPERATOR | SYSTEM']
+  sender_user_id uuid
+  content text [not null]
+  status varchar(20) [not null, note: 'PENDING | STREAMING | COMPLETED | FAILED | CANCELLED']
+  created_at timestamptz [not null]
+  completed_at timestamptz
+  indexes {
+    (case_id, idempotency_key) [unique]
+    (case_id, created_at, id)
+  }
+}
+
+Table case_internal_notes {
+  id uuid [pk]
+  case_id uuid [not null]
+  operator_id uuid [not null]
+  content text [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table case_assignments {
+  id uuid [pk]
+  case_id uuid [not null]
+  operator_id uuid [not null]
+  assigned_by uuid
+  assigned_at timestamptz [not null]
+  ended_at timestamptz
+  end_reason varchar(30)
+  indexes {
+    (case_id, assigned_at)
+  }
+  Note: 'Partial unique index required: one row per case where ended_at IS NULL.'
+}
+
+Table found_items {
+  id uuid [pk]
+  category_id uuid [not null]
+  title varchar(180) [not null]
+  attributes jsonb [not null, default: '{}']
+  status varchar(20) [not null, note: 'AVAILABLE | RESERVED | DELIVERED']
+  created_by uuid [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table found_item_reports {
+  id uuid [pk]
+  tracking_code varchar(30) [not null, unique]
+  found_item_id uuid
+  created_by_operator_id uuid [not null]
+  vehicle_id uuid
+  category_id uuid [not null]
+  description text [not null]
+  found_location text
+  found_at timestamptz
+  private_clue text [note: 'Operator-only; never expose to passenger or LLM prompt']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (found_item_id)
+    (vehicle_id, category_id, created_at)
+  }
+}
+
+Table case_item_matches {
+  id uuid [pk]
+  case_id uuid [not null]
+  found_item_id uuid [not null]
+  created_by_operator_id uuid [not null]
+  status varchar(20) [not null, note: 'CANDIDATE | CONFIRMED | REJECTED']
+  match_score numeric(5,2)
+  reason text
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+  indexes {
+    (case_id, found_item_id) [unique]
+    (found_item_id, status)
+  }
+}
+
+Table reservations {
+  id uuid [pk]
+  case_id uuid [not null]
+  found_item_id uuid [not null]
+  match_id uuid
+  reserved_by_operator_id uuid [not null]
+  status varchar(20) [not null, note: 'ACTIVE | CANCELLED | COMPLETED']
+  reservation_reason text
+  cancellation_reason text
+  idempotency_key uuid [not null, unique]
+  reserved_at timestamptz [not null]
+  ended_at timestamptz
+  indexes {
+    (found_item_id, reserved_at)
+    (case_id, reserved_at)
+  }
+  Note: 'Partial unique indexes required for ACTIVE found_item_id and ACTIVE case_id.'
+}
+
+Table deliveries {
+  id uuid [pk]
+  reservation_id uuid [not null, unique]
+  case_id uuid [not null, unique]
+  found_item_id uuid [not null, unique]
+  delivered_by_operator_id uuid [not null]
+  delivered_at timestamptz [not null]
+  notes text
+  idempotency_key uuid [not null, unique]
+}
+
+Table reservation_events {
+  id uuid [pk]
+  reservation_id uuid [not null]
+  actor_operator_id uuid [not null]
+  event_type varchar(20) [not null, note: 'RESERVED | CANCELLED | COMPLETED']
+  reason text
+  idempotency_key uuid [not null, unique]
+  created_at timestamptz [not null]
+}
+
+Table case_summaries {
+  id uuid [pk]
+  case_id uuid [not null]
+  content text [not null]
+  source_message_id uuid
+  status varchar(20) [not null, note: 'DRAFT | APPROVED | REJECTED | STALE']
+  reviewed_by_operator_id uuid
+  reviewed_at timestamptz
+  created_at timestamptz [not null]
+}
+
+Table case_events {
+  id uuid [pk]
+  case_id uuid [not null]
+  actor_user_id uuid
+  actor_type varchar(20) [not null, note: 'PASSENGER | OPERATOR | SYSTEM']
+  event_type varchar(50) [not null]
+  metadata jsonb [not null, default: '{}']
+  created_at timestamptz [not null]
+  indexes {
+    (case_id, created_at, id)
+  }
+}
+
+// Foreign keys
+Ref: trips.passenger_id > users.id
+Ref: trips.vehicle_id > vehicles.id
+Ref: cases.passenger_id > users.id
+Ref: cases.(trip_id, passenger_id) > trips.(id, passenger_id)
+Ref: cases.category_id > item_categories.id
+Ref: cases.current_operator_id > users.id
+Ref: messages.case_id > cases.id
+Ref: messages.sender_user_id > users.id
+Ref: case_internal_notes.case_id > cases.id
+Ref: case_internal_notes.operator_id > users.id
+Ref: case_assignments.case_id > cases.id
+Ref: case_assignments.operator_id > users.id
+Ref: case_assignments.assigned_by > users.id
+Ref: found_items.category_id > item_categories.id
+Ref: found_items.created_by > users.id
+Ref: found_item_reports.found_item_id > found_items.id
+Ref: found_item_reports.created_by_operator_id > users.id
+Ref: found_item_reports.vehicle_id > vehicles.id
+Ref: found_item_reports.category_id > item_categories.id
+Ref: case_item_matches.case_id > cases.id
+Ref: case_item_matches.found_item_id > found_items.id
+Ref: case_item_matches.created_by_operator_id > users.id
+Ref: reservations.case_id > cases.id
+Ref: reservations.found_item_id > found_items.id
+Ref: reservations.reserved_by_operator_id > users.id
+Ref: reservation_events.reservation_id > reservations.id
+Ref: reservation_events.actor_operator_id > users.id
+Ref: deliveries.reservation_id > reservations.id
+Ref: deliveries.case_id > cases.id
+Ref: deliveries.found_item_id > found_items.id
+Ref: deliveries.delivered_by_operator_id > users.id
+Ref: case_summaries.case_id > cases.id
+Ref: case_summaries.source_message_id > messages.id
+Ref: case_summaries.reviewed_by_operator_id > users.id
+Ref: case_events.case_id > cases.id
+Ref: case_events.actor_user_id > users.id
