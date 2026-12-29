@@ -1,0 +1,12 @@
+# CODEOWNERS template.
+# Replace the examples below with actual GitHub usernames or organization team slugs.
+# Do not uncomment a rule until the owner exists and has repository access.
+#
+# Example:
+# /docs/ @quera-team/<architecture-maintainers-team>
+# /backend/ @quera-team/<backend-team>
+# /frontend/ @quera-team/<frontend-team>
+# /.github/ @quera-team/<repository-maintainers-team>
+#
+# Actual ownership is intentionally not assigned yet because developer GitHub
+# usernames and team slugs have not been provided.
