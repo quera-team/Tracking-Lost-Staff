@@ -1,0 +1,68 @@
+name: Feature Request
+description: Propose a feature or implementation task for the Lost & Found system.
+title: "[ADD] : "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / user need
+      description: Explain the user or business problem this task addresses.
+      placeholder: As a passenger/support agent, I need...
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Describe what is included and explicitly list out-of-scope work.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Provide observable, testable conditions for completion.
+      placeholder: |
+        - [ ] Given ..., when ..., then ...
+        - [ ] ...
+    validations:
+      required: true
+  - type: dropdown
+    id: team
+    attributes:
+      label: Responsible team
+      options:
+        - Team A — Authentication and Passenger
+        - Team B — Cases, Chat, AI and Support
+        - Team C — Lost & Found and Reservations
+        - Cross-team
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - Critical
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and blockers
+      description: List prerequisite issues, shared contracts, or other teams.
+  - type: textarea
+    id: api_database
+    attributes:
+      label: API / database impact
+      description: List expected endpoint, schema, migration, or shared-model changes. Write "None known" if not applicable.
+  - type: textarea
+    id: tests
+    attributes:
+      label: Test expectations
+      description: Include normal, error, retry, privacy, and concurrency cases where relevant.
+    validations:
+      required: true
