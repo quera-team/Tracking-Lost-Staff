@@ -1,0 +1,131 @@
+# Codex Multi-Agent Development Workflow
+
+## 1. Team model
+
+Six developers work in three feature teams. Each developer directs one primary Codex session.
+
+| Team | Developers | Feature ownership |
+|---|---|---|
+| Team A | Dev 1 and Dev 2 | Authentication, trips, passenger workflow |
+| Team B | Dev 3 and Dev 4 | Cases, chat, AI, support |
+| Team C | Dev 5 and Dev 6 | Driver reports, found items, matching, reservations, delivery |
+
+Both members of a pair may work across frontend and backend. Split work by issue and file/module scope, not by technology layer.
+
+## 2. Work intake
+
+Every task starts as a GitHub Issue containing:
+- User/business problem.
+- Scope and out-of-scope items.
+- Acceptance criteria.
+- Team and accountable developer.
+- Priority and target date.
+- Dependencies.
+- API/database impact.
+- Test expectations.
+
+A developer should not start a task whose shared contract or dependency is unresolved.
+
+## 3. Isolated worktrees
+
+Use a separate worktree for each independent coding session. Example for issue 42:
+
+```bash
+git fetch origin
+git worktree add ../Tracking-Lost-Staff-42 \
+  -b feature/42-atomic-reservation origin/develop
+cd ../Tracking-Lost-Staff-42
+codex
+```
+
+If the branch already exists:
+
+```bash
+git fetch origin
+git worktree add ../Tracking-Lost-Staff-42 \
+  --track -b feature/42-atomic-reservation \
+  origin/feature/42-atomic-reservation
+```
+
+Do not have multiple Codex write sessions share one worktree.
+
+## 4. Branch and commit rules
+
+- Features: `feature/<issue-number>-<short-description>`
+- Bug fixes: `bugfix/<issue-number>-<short-description>`
+- Use the base branch `develop`.
+- Follow `.github/GITFLOW.md` for commit prefixes.
+- Commit format: `[TYPE] : description`.
+- Keep a branch focused on one issue.
+
+## 5. Local verification
+
+Use the repository's actual scripts and package manager. Current Python checks are:
+
+```bash
+uv sync --locked --group dev
+uv run ruff check .
+uv run ruff format --check .
+uv run pytest -q
+```
+
+Run the test command once the test suite exists. Frontend commands must follow the package manager and scripts selected when the frontend is added.
+
+For database and concurrency tests, use a disposable PostgreSQL database matching the project's supported version.
+
+## 6. Pull Request workflow
+
+```bash
+git status --short
+git diff --check
+git diff
+
+git add <task-related-files>
+git commit -m "[ADD] : implement atomic item reservation"
+git push -u origin feature/42-atomic-reservation
+
+gh pr create \
+  --base develop \
+  --title "[ADD] : implement atomic item reservation" \
+  --body "Closes #42. Implements the reservation transaction and concurrency protection."
+```
+
+Then:
+
+```bash
+gh pr checks --watch
+gh pr view --web
+```
+
+The PR must:
+- Link the issue (`Closes #42`).
+- Describe implementation and design choices.
+- List database/API changes.
+- Include test commands and actual results.
+- State AI-agent assistance where relevant.
+- Have at least one human review.
+- Pass required CI checks.
+
+Only an authorized human reviewer/maintainer merges the PR.
+
+## 7. Integration cadence
+
+- Integrate small PRs into `develop` daily.
+- Rebase/update feature branches from `develop` before final review when required.
+- Do not combine unrelated features into one PR.
+- Coordinate shared model/schema changes before implementation.
+- Coordinate Alembic migrations through one migration steward.
+- Run the integrated application after merging cross-module changes.
+
+## 8. Project Manager dashboard
+
+Track these fields in GitHub Projects:
+- Status: Backlog, Ready, In Progress, In Review, Testing, Done.
+- Team: A, B, C.
+- Priority: Critical, High, Medium, Low.
+- Assignee.
+- Target date.
+- Estimate.
+- Blocking issue/dependency.
+
+A task is Done only after it is merged and verified in the integrated application.
