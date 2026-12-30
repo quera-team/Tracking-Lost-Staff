@@ -4,7 +4,8 @@ These instructions supplement the repository-root `AGENTS.md`. The root instruct
 
 ## Before editing
 - Inspect the actual frontend structure and package manager before running commands.
-- Read the relevant API contracts and domain rules under `docs/architecture/`.
+- Read `docs/architecture/api-contracts.md`, `domain-model.md`, `business-rules.md`, and `security-requirements.md`.
+- Check `docs/architecture/decision-register.md` before relying on an unresolved product choice.
 - The frontend directory may be introduced during implementation. Do not assume a package manager or create a new lockfile before the team agrees on it.
 
 ## Architecture
@@ -19,8 +20,9 @@ These instructions supplement the repository-root `AGENTS.md`. The root instruct
 - Never use client-side checks as a substitute for backend authorization.
 - Handle loading, empty, error, and success states distinctly.
 - Preserve unsent drafts when requests fail or a case assignment changes.
-- Handle stale responses: an older response must not overwrite newer server state.
+- Handle stale responses: compare resource versions and ignore older responses or SSE events that would overwrite newer server state.
 - For retryable writes, reuse the same idempotency/client message ID where the API contract requires it.
+- Follow `docs/architecture/security-requirements.md` for stale-client behavior and privacy boundaries.
 
 ## Chat and streaming
 - Follow the documented SSE event contract.

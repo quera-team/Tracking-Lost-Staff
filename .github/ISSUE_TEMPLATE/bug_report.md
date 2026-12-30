@@ -18,5 +18,6 @@ What should happen instead?
 
 **Environment**
 - OS: [e.g. Ubuntu 20.04]
-- Compiler: [e.g. GCC 11]
-- Python Version: Python3.13
+- Backend Python version: [e.g. 3.12]
+- Frontend/browser: [e.g. Chrome 120]
+- Database: [e.g. PostgreSQL 16]

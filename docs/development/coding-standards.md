@@ -31,6 +31,7 @@ These are project-wide defaults. Existing code conventions and approved architec
 
 ## 4. API
 - Follow `docs/architecture/api-contracts.md`.
+- Follow `docs/architecture/security-requirements.md` for authentication, object-level authorization, privacy, idempotency, and stale-client handling.
 - Keep request and response schemas explicit.
 - Use consistent error response shapes and appropriate HTTP status codes.
 - Authenticate and authorize every protected operation on the server.
@@ -56,11 +57,13 @@ These are project-wide defaults. Existing code conventions and approved architec
 - Record latency/request/token metrics without logging prompt secrets or private information.
 
 ## 7. Testing
+- Follow `docs/architecture/testing-strategy.md`.
 - Test business behavior and persisted state, not only implementation details.
 - Unit-test pure domain/service logic.
 - Integration-test API and database behavior.
 - Use real PostgreSQL connections for race/constraint tests.
 - Test retries both before and after commit.
+- Test restart recovery, stale versions, and out-of-order client responses where relevant.
 - Keep AI tests offline and credential-free.
 - Use synthetic users, trips, reports, and messages.
 

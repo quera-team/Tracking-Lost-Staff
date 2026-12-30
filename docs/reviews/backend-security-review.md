@@ -1,9 +1,11 @@
 # Backend Security Review
 
-**Project:** Lost & Found Tracking System  
-**Review date:** 2026-12-30  
-**Review type:** Static backend security and reliability review  
+**Project:** Lost & Found Tracking System
+**Review date:** 2026-12-30
+**Review type:** Static backend security and reliability review
 **Status:** Findings are implementation gaps and design conflicts; no runtime exploit was confirmed
+
+> **Authority note:** This file is review evidence. The normative security requirements are in [security-requirements.md](../architecture/security-requirements.md). Archived proposals are retained under [docs/archive/](../archive/README.md) for traceability.
 
 ## Scope and evidence
 
@@ -82,7 +84,7 @@ An agent with the support role, but without the current assignment, reads a case
 
 ### Root cause
 
-No ownership enforcement exists. There is also a confirmed document conflict: one proposal describes `current_operator_id` as "current or last operator when closed" ([Phase 08 ERD](../architecture/Data-base-final-fatemeh/ERD.dbml)), while another requires the owner to be null unless the case is `IN_PROGRESS` ([V3 ERD](../architecture/database-design-and-flow-saghi/ERD-v3.dbml)). The API requires current ownership ([business rules](../architecture/business-rules.md)).
+No ownership enforcement exists. There is also a confirmed document conflict: one proposal describes `current_operator_id` as "current or last operator when closed" ([Phase 08 ERD](../archive/architecture/Data-base-final-fatemeh/ERD.dbml)), while another requires the owner to be null unless the case is `IN_PROGRESS` ([V3 ERD](../archive/architecture/database-design-and-flow-saghi/ERD-v3.dbml)). The API requires current ownership ([business rules](../architecture/business-rules.md)).
 
 ### Required protection
 
@@ -222,7 +224,7 @@ Two agents reserve the same physical item for different cases, both pass an earl
 
 ### Root cause
 
-No reservation transaction or constraint exists. The proposed partial unique index is not implemented. The cross-architecture review also confirms that uniqueness per item ID cannot prevent duplicate physical identity when separate reports create separate IDs ([database architecture review](../architecture/database-designs-erds-domain-model-11.md)).
+No reservation transaction or constraint exists. The proposed partial unique index is not implemented. The cross-architecture review also confirms that uniqueness per item ID cannot prevent duplicate physical identity when separate reports create separate IDs ([database architecture review](issue-11-database-architecture-review.md)).
 
 ### Required protection
 

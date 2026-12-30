@@ -55,6 +55,11 @@ body:
       label: Dependencies and blockers
       description: List prerequisite issues, shared contracts, or other teams.
   - type: textarea
+    id: canonical_documents
+    attributes:
+      label: Canonical documents and decisions
+      description: List the canonical documents under docs/architecture/ that this task affects and any related decision-register IDs. Write "None known" if not applicable.
+  - type: textarea
     id: api_database
     attributes:
       label: API / database impact

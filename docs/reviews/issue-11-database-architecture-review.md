@@ -1,8 +1,10 @@
 # Database Architecture Review — Issue #11
 
-**Lost & Found Tracking System** · PostgreSQL · 30 December 2026  
-**Review status** · Ready for team review · **Schema status** · Proposed, pending decisions in §13  
+**Lost & Found Tracking System** · PostgreSQL · 30 December 2026
+**Review status** · Ready for team review · **Schema status** · Proposed, pending decisions in §13
 **Baseline** · [develop @ 982c0a6](https://github.com/quera-team/Tracking-Lost-Staff/tree/982c0a6e737fd1eeb42a9088440b470b757dbdfc) · [Review brief](https://github.com/quera-team/Tracking-Lost-Staff/issues/11#issuecomment-8190159932) · [Consolidation #15](https://github.com/quera-team/Tracking-Lost-Staff/issues/15)
+
+> **Authority note:** This file is review evidence. The canonical database baseline is [database-design.md](../architecture/database-design.md), and unresolved choices are tracked in [decision-register.md](../architecture/decision-register.md).
 
 ## 1. Executive Summary
 

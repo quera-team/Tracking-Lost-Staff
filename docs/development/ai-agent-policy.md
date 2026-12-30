@@ -1,8 +1,8 @@
 # AI Coding-Agent Policy
 
-**Project:** Tracking Lost Staff  
-**Primary coding agent:** OpenAI Codex  
-**Version control:** Git and GitHub CLI  
+**Project:** Tracking Lost Staff
+**Primary coding agent:** OpenAI Codex
+**Version control:** Git and GitHub CLI
 **Applies to:** All six developers and any coding-agent sessions
 
 ## 1. Purpose
@@ -10,6 +10,10 @@
 This policy defines how developers use Codex and subagents without losing architectural consistency, code ownership, reviewability, or repository safety.
 
 AI agents assist with implementation. Human developers remain accountable for the code they submit.
+
+## 1.1 Canonical documentation authority
+
+Read the relevant documents under `docs/architecture/` before implementation. Each subject has one authoritative document; the authority map is in `docs/architecture/documentation-audit-report.md`. Check `docs/architecture/decision-register.md` before relying on an unresolved product or architecture choice. Do not create a second specification for the same subject.
 
 ## 2. Roles
 
@@ -51,7 +55,7 @@ The Project Manager appoints a temporary owner/steward when a shared change is n
 ## 5. Required agent workflow
 
 1. Read root `AGENTS.md` and applicable nested instructions.
-2. Read the relevant architecture and API documentation.
+2. Read the relevant canonical documents under `docs/architecture/` and check unresolved decisions.
 3. Inspect the current code and tests.
 4. Restate the issue, acceptance criteria, assumptions, and affected files.
 5. Propose a short implementation plan before editing.
@@ -61,6 +65,8 @@ The Project Manager appoints a temporary owner/steward when a shared change is n
 9. Inspect `git diff` and remove unrelated changes.
 10. Report changed files, commands/results, migration/API effects, limitations, and risks.
 11. Let the human developer prepare and submit the PR.
+
+Documentation-only work follows the same scope discipline. Archive historical material instead of deleting unique information, and update links when a document moves.
 
 ## 6. Safe use of subagents
 
