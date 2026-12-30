@@ -1,0 +1,330 @@
+Project LostAndFound {
+  database_type: 'PostgreSQL'
+  Note: 'Proposed v1.0; see Data Dictionary for CHECK, partial unique indexes, transaction and authorization rules. UUID labels in dictionary are illustrative.'
+}
+
+Table users [headercolor: #285D94] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه پایدار حساب']
+  username varchar(80) [not null, unique, note: 'نام کاربری یکتا']
+  full_name varchar(150) [not null, note: 'نام نمایشی']
+  password_hash text [not null, note: 'هش رمز؛ هرگز در API برنگردد']
+  role varchar(20) [not null, note: 'نقش حساب']
+  is_active boolean [not null, default: true, note: 'فعال بودن حساب']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ایجاد']
+  updated_at timestamptz [not null, default: `now()`, note: 'زمان آخرین تغییر']
+  Note: 'role IN (PASSENGER, OPERATOR)؛ username و full_name غیرخالی؛ سیاست نرمال‌سازی نام کاربری با تیم. | UNIQUE(username)'
+}
+
+Table vehicles [headercolor: #285D94] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه خودرو']
+  vehicle_identifier varchar(80) [note: 'شناسه بیرونی یا پلاک در صورت وجود']
+  make_model varchar(120) [note: 'مدل خودرو']
+  color varchar(50) [note: 'رنگ خودرو']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ثبت']
+  Note: 'خودرو با id تطبیق داده شود؛ مدل و رنگ کلید هویت نیستند. | INDEX(vehicle_identifier) در صورت نیاز'
+}
+
+Table trips [headercolor: #285D94] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه سفر']
+  passenger_id uuid [not null, note: 'مالک سفر']
+  vehicle_id uuid [not null, note: 'خودروی سفر']
+  started_at timestamptz [not null, note: 'زمان شروع']
+  ended_at timestamptz [note: 'زمان پایان؛ NULL سفر ناتمام']
+  origin text [note: 'مبدأ اختیاری']
+  destination text [note: 'مقصد اختیاری']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ثبت']
+  indexes {
+    (id, passenger_id) [unique]
+    (passenger_id, ended_at)
+    (vehicle_id, ended_at)
+  }
+  Note: 'ended_at >= started_at در صورت وجود؛ نقش passenger_id در سرویس کنترل شود. | UQ(id, passenger_id)؛ INDEX(passenger_id, ended_at)؛ INDEX(vehicle_id, ended_at)'
+}
+
+Table item_categories [headercolor: #285D94] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه دسته']
+  code varchar(50) [not null, unique, note: 'کد پایدار دسته']
+  title varchar(100) [not null, note: 'عنوان نمایش']
+  is_active boolean [not null, default: true, note: 'قابل انتخاب برای ثبت جدید']
+  Note: 'دسته OTHER برای سایر؛ در فرم نام وسیله الزامی است. | UNIQUE(code)'
+}
+
+Table cases [headercolor: #08776C] {
+  id uuid [pk, not null, note: 'شناسه ثابت درخواست ثبت؛ تولید UUID']
+  tracking_code varchar(30) [not null, unique, note: 'کد پیگیری تولید سرور']
+  passenger_id uuid [not null, note: 'مالک پرونده از JWT']
+  trip_id uuid [not null, note: 'سفر متعلق به همین مسافر']
+  category_id uuid [not null, note: 'نوع وسیله']
+  title varchar(180) [not null, note: 'عنوان دسته یا نام وسیله برای سایر']
+  item_attributes jsonb [not null, default: `'{}'::jsonb`, note: 'ویژگی ساختاریافته؛ ابتدا خالی']
+  lost_location text [note: 'محل گم شدن در صورت قطعیت']
+  lost_at timestamptz [note: 'زمان گم شدن در صورت قطعیت']
+  status varchar(30) [not null, default: 'AI_ACTIVE', note: 'وضعیت کسب و کار']
+  current_operator_id uuid [note: 'مسئول جاری یا آخرین مسئول هنگام بستن']
+  closure_type varchar(30) [note: 'نوع بستن']
+  closure_reason text [note: 'دلیل داخلی بستن بدون تحویل']
+  closed_at timestamptz [note: 'زمان بستن پرونده']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ثبت']
+  updated_at timestamptz [not null, default: `now()`, note: 'زمان تغییر قابل مشاهده']
+  revision bigint [not null, default: 0, note: 'نسخه کلی snapshot پنل']
+  indexes {
+    (passenger_id, created_at)
+    (status, current_operator_id, category_id)
+  }
+  Note: 'status: AI_ACTIVE / WAITING_FOR_OPERATOR / IN_PROGRESS / CLOSED؛ قبل تخصیص مسئول NULL؛ در IN_PROGRESS اجباری؛ CLOSED دارای closed_at و closure_type؛ WITHOUT_DELIVERY دلیل غیرخالی، DELIVERED دلیل NULL. قبل بسته شدن سه فیلد بستن NULL. revision >= 0. | UQ(tracking_code)؛ FK(trip_id, passenger_id) → trips(id, passenger_id)؛ INDEX(passenger_id, created_at)؛ INDEX(status, current_operator_id, category_id)'
+}
+
+Table messages [headercolor: #08776C] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه پیام']
+  case_id uuid [not null, note: 'پرونده پیام']
+  idempotency_key uuid [not null, note: 'کلید ثابت ارسال یا تلاش']
+  sender_type varchar(20) [not null, note: 'نوع فرستنده']
+  sender_user_id uuid [note: 'کاربر انسانی؛ AI و SYSTEM خالی']
+  content text [not null, note: 'متن؛ AI ابتدا رشته خالی']
+  status varchar(20) [not null, note: 'چرخه ثبت و پاسخ']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ایجاد پیام']
+  completed_at timestamptz [note: 'زمان تکمیل موفق']
+  reply_to_message_id uuid [note: 'مرجع سؤال مسافر برای AI']
+  sequence_no bigint [not null, note: 'ترتیب مثبت پیام در پرونده']
+  indexes {
+    (case_id, idempotency_key) [unique]
+    (case_id, sequence_no) [unique]
+    (id, case_id) [unique]
+  }
+  Note: 'sender_type: PASSENGER / AI / OPERATOR / SYSTEM؛ status: PENDING / STREAMING / COMPLETED / FAILED / CANCELLED. پیام انسانی یا سیستمی COMPLETED با متن غیرخالی؛ completed_at فقط در COMPLETED. AI باید به سؤال همان پرونده اشاره کند؛ سایر senderها reply_to=NULL. | UQ(case_id,idempotency_key)؛ UQ(case_id,sequence_no)؛ UQ(id,case_id)؛ FK(reply_to_message_id,case_id) → messages(id,case_id)؛ یک AI فعال در هر پرونده (شاخص جزئی)'
+}
+
+Table case_assignments [headercolor: #08776C] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه تخصیص']
+  case_id uuid [not null, note: 'پرونده']
+  operator_id uuid [not null, note: 'مسئول این دوره']
+  assigned_by uuid [note: 'عامل قبول یا واگذاری']
+  assigned_at timestamptz [not null, default: `now()`, note: 'شروع مسئولیت']
+  ended_at timestamptz [note: 'پایان مسئولیت']
+  end_reason varchar(30) [note: 'دلیل پایان دوره']
+  indexes {
+    (case_id, assigned_at)
+  }
+  Note: 'ended_at و end_reason هر دو NULL یا هر دو مقدار؛ ended_at >= assigned_at؛ پایان با TRANSFERRED یا CLOSED. مسئول فعال با cases.current_operator_id یکی باشد. | UQ(case_id) WHERE ended_at IS NULL؛ INDEX(case_id, assigned_at)'
+}
+
+Table case_internal_notes [headercolor: #08776C] {
+  id uuid [pk, not null, note: 'شناسه ثابت یادداشت برای retry']
+  case_id uuid [not null, note: 'پرونده']
+  operator_id uuid [not null, note: 'نویسنده احرازشده']
+  content text [not null, note: 'متن داخلی غیرخالی']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ثبت']
+  updated_at timestamptz [not null, default: `now()`, note: 'زمان تغییر']
+  indexes {
+    (case_id, created_at)
+  }
+  Note: 'هر دو کارشناس مجاز می‌توانند یادداشت بنویسند؛ ویرایش یا حذف در MVP ارائه نشود مگر با تصمیم تیم. | INDEX(case_id, created_at)'
+}
+
+Table case_events [headercolor: #08776C] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه رویداد']
+  case_id uuid [not null, note: 'پرونده']
+  actor_user_id uuid [note: 'عامل انسانی یا NULL برای SYSTEM']
+  actor_type varchar(20) [not null, note: 'نوع عامل']
+  event_type varchar(50) [not null, note: 'نوع رویداد استاندارد']
+  metadata jsonb [not null, default: `'{}'::jsonb`, note: 'جزئیات محدود، دلیل و شناسه درخواست']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان رخداد']
+  indexes {
+    (case_id, created_at)
+  }
+  Note: 'actor_type: PASSENGER / OPERATOR / SYSTEM؛ عامل انسانی غیرNULL؛ SYSTEM بدون کاربر. رویدادها فقط INSERT؛ نه UPDATE/DELETE در عملیات عادی. | INDEX(case_id, created_at)'
+}
+
+Table llm_runs [headercolor: #7046A2] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه تلاش']
+  case_id uuid [not null, note: 'پرونده']
+  purpose varchar(16) [not null, note: 'هدف فراخوانی']
+  trigger_message_id uuid [note: 'سؤال محرک در CHAT']
+  response_message_id uuid [unique, note: 'پیام پاسخ در CHAT']
+  attempt_no integer [not null, default: 1, note: 'شماره تلاش']
+  request_key uuid [not null, unique, note: 'شناسه پایدار درخواست مدل']
+  status varchar(16) [not null, note: 'چرخه تلاش مدل']
+  model_name varchar(120) [note: 'نام مدل']
+  provider varchar(120) [note: 'ارائه‌دهنده']
+  input_tokens integer [note: 'توکن ورودی']
+  output_tokens integer [note: 'توکن خروجی']
+  source_hash char(64) [note: 'اثر انگشت چت برای SUMMARY']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ثبت درخواست، برای ترتیب تولید']
+  started_at timestamptz [note: 'زمان شروع مدل']
+  first_chunk_at timestamptz [note: 'زمان اولین قطعه در استریم']
+  finished_at timestamptz [note: 'زمان پایان تلاش']
+  error_code varchar(80) [note: 'کد خطای غیرحساس']
+  indexes {
+    (id, case_id) [unique]
+    (case_id, purpose, created_at)
+  }
+  Note: 'purpose CHAT/SUMMARY؛ status QUEUED/RUNNING/COMPLETED/STOPPED/FAILED. attempt_no >= 1؛ توکن غیرمنفی؛ SUMMARY پیام محرک/پاسخ NULL و source_hash اجباری؛ CHAT محرک اجباری و source_hash NULL. SUMMARY input_tokens <= 180 در صورت مقدار. | UQ(request_key)؛ UQ(response_message_id)؛ UQ(id,case_id)؛ FK مرکب هر مرجع پیام با case_id؛ INDEX(case_id,purpose,created_at)'
+}
+
+Table chat_summaries [headercolor: #7046A2] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه خلاصه']
+  case_id uuid [not null, note: 'پرونده']
+  run_id uuid [not null, unique, note: 'تلاش تولید متن']
+  source_hash char(64) [not null, note: 'اثر انگشت پیام‌های منبع']
+  content text [not null, note: 'متن سه بخشی؛ نسخه فعلی']
+  review_status varchar(16) [not null, default: 'DRAFT', note: 'وضعیت بازبینی']
+  edited_by uuid [note: 'کارشناس ویرایش‌کننده']
+  reviewed_by uuid [note: 'عامل تأیید یا رد']
+  edit_version integer [not null, default: 1, note: 'نسخه ویرایش برای تعارض']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان تولید']
+  updated_at timestamptz [not null, default: `now()`, note: 'زمان آخرین تغییر']
+  indexes {
+    (case_id, created_at)
+  }
+  Note: 'DRAFT/APPROVED/REJECTED؛ DRAFT reviewed_by=NULL؛ در تأیید/رد اجباری. edit_version >= 1؛ run باید SUMMARY و COMPLETED باشد؛ source_hash برابر run. تازگی از hash چت محاسبه می‌شود؛ STALE ستون یا وضعیت ذخیره‌شده نیست. | UQ(run_id)؛ FK(run_id,case_id) → llm_runs(id,case_id)؛ INDEX(case_id,created_at)'
+}
+
+Table found_items [headercolor: #B46A20] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه وسیله']
+  vehicle_id uuid [not null, note: 'خودروی محل یافتن']
+  category_id uuid [not null, note: 'دسته وسیله']
+  title varchar(180) [not null, note: 'عنوان نمایشی']
+  merged_into_id uuid [note: 'ریشه یا مسیر ادغام؛ NULL یعنی اصلی']
+  version bigint [not null, default: 1, note: 'نسخه برای صفحات قدیمی']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ایجاد']
+  updated_at timestamptz [not null, default: `now()`, note: 'زمان تغییر']
+  indexes {
+    (vehicle_id, category_id)
+    merged_into_id
+  }
+  Note: 'merged_into_id != id؛ جلوگیری از چرخه و ادغام نامعتبر در سرویس تحت قفل؛ version >= 1. وضعیت AVAILABLE/RESERVED/DELIVERED از reservations ریشه محاسبه شود. | INDEX(vehicle_id,category_id)؛ INDEX(merged_into_id)'
+}
+
+Table driver_reports [headercolor: #B46A20] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه گزارش']
+  tracking_code varchar(30) [not null, unique, note: 'کد گزارش راننده']
+  item_id uuid [not null, note: 'وسیله اولیه گزارش']
+  operator_id uuid [not null, note: 'ثبت‌کننده']
+  found_at timestamptz [not null, note: 'زمان واقعی پیدا شدن']
+  found_location varchar(200) [not null, note: 'محل یافتن']
+  description text [note: 'توصیف ظاهری عمومی اختیاری']
+  private_marker text [not null, note: 'نشانه خصوصی؛ فقط پنل پشتیبانی']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ثبت']
+  updated_at timestamptz [not null, default: `now()`, note: 'زمان اصلاح']
+  indexes {
+    (item_id, found_at)
+  }
+  Note: 'found_location و private_marker غیرخالی؛ کدها و گزارش‌ها حذف نشوند. نشانه خصوصی هرگز در DTO مسافر یا prompt قرار نگیرد. | UQ(tracking_code)؛ INDEX(item_id,found_at)'
+}
+
+Table item_events [headercolor: #B46A20] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه رویداد']
+  item_id uuid [not null, note: 'وسیله اصلی رویداد']
+  related_item_id uuid [note: 'طرف دیگر ادغام']
+  report_id uuid [note: 'گزارش مرتبط']
+  actor_user_id uuid [not null, note: 'کارشناس انجام‌دهنده']
+  event_type varchar(40) [not null, note: 'نوع رویداد']
+  metadata jsonb [not null, default: `'{}'::jsonb`, note: 'دلیل، request_id، تغییرات مجاز']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ثبت']
+  indexes {
+    (item_id, created_at)
+    related_item_id
+  }
+  Note: 'ITEM_CREATED / REPORT_EDITED / ITEMS_MERGED؛ در ادغام related_item_id اجباری و report_id NULL؛ در ثبت/اصلاح report_id اجباری. append-only. | INDEX(item_id,created_at)؛ INDEX(related_item_id)'
+}
+
+Table reservations [headercolor: #B34454] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه رزرو']
+  case_id uuid [not null, note: 'پرونده مقصد']
+  item_id uuid [not null, note: 'ریشه canonical هنگام رزرو']
+  status varchar(16) [not null, default: 'ACTIVE', note: 'وضعیت رزرو']
+  reserved_by uuid [not null, note: 'کارشناس زمان رزرو']
+  reserve_reason text [not null, note: 'دلیل داخلی رزرو']
+  reserved_at timestamptz [not null, default: `now()`, note: 'زمان رزرو']
+  cancelled_by uuid [note: 'عامل لغو']
+  cancelled_at timestamptz [note: 'زمان لغو']
+  cancel_reason text [note: 'دلیل لغو']
+  delivered_by uuid [note: 'عامل تحویل']
+  delivered_at timestamptz [note: 'زمان تحویل']
+  indexes {
+    (case_id, reserved_at)
+  }
+  Note: 'ACTIVE/CANCELLED/DELIVERED؛ فعال همه فیلدهای لغو و تحویل NULL؛ لغوشده سه فیلد لغو اجباری، تحویل NULL؛ تحویل‌شده دو فیلد تحویل اجباری، لغو NULL. دلیل رزرو/لغو غیرخالی؛ زمان پایان >= reserved_at. | UQ(item_id) WHERE status IN (ACTIVE,DELIVERED)؛ UQ(case_id) WHERE status=ACTIVE (پیشنهاد MVP)؛ INDEX(case_id,reserved_at)'
+}
+
+Table operation_requests [headercolor: #B34454] {
+  id uuid [pk, not null, default: `gen_random_uuid()`, note: 'شناسه دفتر عملیات']
+  actor_user_id uuid [not null, note: 'درخواست‌کننده احرازشده']
+  operation varchar(40) [not null, note: 'نوع اقدام']
+  request_key uuid [not null, note: 'کلید ثابت اقدام']
+  payload_hash char(64) [not null, note: 'هش داده و هدف نرمال']
+  target_type varchar(32) [not null, note: 'نوع موجودیت نتیجه']
+  target_id uuid [not null, note: 'شناسه نتیجه موفق؛ مرجع عمومی']
+  result_code smallint [not null, note: 'کد HTTP نتیجه موفق']
+  result_payload jsonb [not null, default: `'{}'::jsonb`, note: 'پاسخ حداقلی غیرحساس']
+  created_at timestamptz [not null, default: `now()`, note: 'زمان ثبت']
+  indexes {
+    (actor_user_id, operation, request_key) [unique]
+  }
+  Note: 'result_code 200 تا 299؛ فقط نتیجه موفق در همان تراکنش ثبت شود. target_id چندریختی است و FK مستقیم ندارد؛ نوع و هویت در سرویس کنترل شود. تکرار کلید با hash متفاوت 409. | UQ(actor_user_id,operation,request_key)'
+}
+
+Ref: trips.passenger_id > users.id
+Ref: trips.vehicle_id > vehicles.id
+Ref: cases.passenger_id > users.id
+Ref: cases.category_id > item_categories.id
+Ref: cases.current_operator_id > users.id
+Ref: messages.case_id > cases.id
+Ref: messages.sender_user_id > users.id
+Ref: case_assignments.case_id > cases.id
+Ref: case_assignments.operator_id > users.id
+Ref: case_assignments.assigned_by > users.id
+Ref: case_internal_notes.case_id > cases.id
+Ref: case_internal_notes.operator_id > users.id
+Ref: case_events.case_id > cases.id
+Ref: case_events.actor_user_id > users.id
+Ref: llm_runs.case_id > cases.id
+Ref: chat_summaries.case_id > cases.id
+Ref: chat_summaries.edited_by > users.id
+Ref: chat_summaries.reviewed_by > users.id
+Ref: found_items.vehicle_id > vehicles.id
+Ref: found_items.category_id > item_categories.id
+Ref: found_items.merged_into_id > found_items.id
+Ref: driver_reports.item_id > found_items.id
+Ref: driver_reports.operator_id > users.id
+Ref: item_events.item_id > found_items.id
+Ref: item_events.related_item_id > found_items.id
+Ref: item_events.report_id > driver_reports.id
+Ref: item_events.actor_user_id > users.id
+Ref: reservations.case_id > cases.id
+Ref: reservations.item_id > found_items.id
+Ref: reservations.reserved_by > users.id
+Ref: reservations.cancelled_by > users.id
+Ref: reservations.delivered_by > users.id
+Ref: operation_requests.actor_user_id > users.id
+Ref: cases.(trip_id, passenger_id) > trips.(id, passenger_id)
+Ref: messages.(reply_to_message_id, case_id) > messages.(id, case_id)
+Ref: llm_runs.(trigger_message_id, case_id) > messages.(id, case_id)
+Ref: messages.(id, case_id) - llm_runs.(response_message_id, case_id)
+Ref: llm_runs.(id, case_id) - chat_summaries.(run_id, case_id)
+TableGroup Identity {
+  users
+  vehicles
+  trips
+  item_categories
+}
+TableGroup Case {
+  cases
+  messages
+  case_assignments
+  case_internal_notes
+  case_events
+}
+TableGroup AI {
+  llm_runs
+  chat_summaries
+}
+TableGroup Found {
+  found_items
+  driver_reports
+  item_events
+}
+TableGroup Reservation {
+  reservations
+  operation_requests
+}

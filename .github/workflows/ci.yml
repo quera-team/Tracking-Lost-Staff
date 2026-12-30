@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+  push:
+    branches:
+      - develop
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-quality:
+    name: Python quality checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: backend/.python-version
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: |
+            backend/pyproject.toml
+            backend/uv.lock
+
+      - name: Install locked dependencies
+        working-directory: backend
+        run: uv sync --locked --group dev --no-install-project
+
+      - name: Ruff lint
+        working-directory: backend
+        run: uv run --no-sync ruff check .
+
+      - name: Ruff format check
+        working-directory: backend
+        run: uv run --no-sync ruff format --check .
+
+      - name: Detect Python tests
+        id: detect-tests
+        shell: bash
+        run: |
+          if find backend \
+            -path './.git' -prune -o \
+            -path './.venv' -prune -o \
+            -type f \( -name 'test_*.py' -o -name '*_test.py' \) \
+            -print -quit | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run pytest
+        if: steps.detect-tests.outputs.present == 'true'
+        working-directory: backend
+        run: uv run --no-sync pytest -q
+
+      - name: Report missing tests
+        if: steps.detect-tests.outputs.present == 'false'
+        working-directory: backend
+        run: echo "::warning::No Python test files were found. Add tests before feature PRs rely on this check."

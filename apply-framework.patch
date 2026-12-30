@@ -1,0 +1,920 @@
+diff --git a/AGENTS.md b/AGENTS.md
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -7,7 +7,10 @@
+ - Follow the approved 4+1 architecture.
+ - Use Modular Monolithic Architecture.
+ - Keep business modules separated.
+-- Read docs/architecture before implementation.
++- Read `docs/architecture/` before implementation.
++- Read `docs/development/ai-agent-policy.md` before using Codex on a task.
++- Read `docs/development/coding-standards.md` before changing application code.
++- Treat approved API contracts and architecture decisions as shared interfaces.
+ 
+ ## Technology Stack
+ - Frontend: React, TypeScript, Tailwind CSS.
+@@ -16,52 +19,63 @@
+ - Database: PostgreSQL.
+ - Migrations: Alembic.
+ - Tests: Pytest.
++- Python version: follow `.python-version` and `pyproject.toml`.
++- Dependency management: use `uv` and the committed `uv.lock`.
+ 
+ ## Development Rules
+-
+ 1. Do not change approved API contracts without review.
+ 2. Do not modify unrelated modules.
+ 3. Keep business logic in service layers.
+-4. Keep database operations in repositories.
+-5. Use async database operations.
++4. Keep database operations in repositories or the module's approved persistence boundary.
++5. Use async database operations where the application uses async SQLAlchemy.
+ 6. Validate authentication and authorization on the backend.
+ 7. Never store plaintext passwords.
+ 8. Never expose private driver information to passengers.
+ 9. Never expose internal notes to the AI assistant.
+-10. Never commit secrets or .env files.
++10. Never commit secrets or `.env` files.
++11. Do not add a second dependency lockfile or package manager without approval.
++12. Update relevant architecture/API documentation when a shared contract changes.
+ 
+ ## Critical Business Rules
+-
+ - One physical item has at most one active reservation.
+-- One case has at most one assigned agent.
+-- Repeated requests must be idempotent.
++- One case has at most one current assigned agent.
++- Repeated requests must be idempotent where the API contract requires it.
+ - Delivery must be transactional.
+ - Duplicate driver reports may reference one physical item.
+ - AI failures must not delete passenger messages.
+ 
++## Codex and Parallel Work
++- Work only on the GitHub Issue and feature branch assigned to you.
++- Use an isolated Git worktree or clone for each independent Codex writing session.
++- Do not let two agents edit the same file concurrently.
++- Coordinate shared models, enums, API schemas, and Alembic migrations before changing them.
++- Do not create competing Alembic revisions in parallel.
++- Do not push directly to `main` or `develop`.
++- Do not approve or merge your own Pull Request.
++- Follow `docs/development/ai-agent-policy.md`.
++
+ ## Testing
+-
+ - Write tests for every business feature.
+-- Include concurrency tests.
+-- Include failure and retry tests.
++- Include concurrency tests for case assignment and reservations.
++- Include failure and retry tests for critical operations.
+ - AI tests must work offline using mocks.
+ - Run relevant tests before submitting a PR.
++- Use PostgreSQL integration tests for PostgreSQL-specific constraints and locking behavior.
+ 
+ ## Git Rules
+-
+-- Work only on the assigned feature branch.
+-- Do not push directly to main or develop.
++- Follow `.github/GITFLOW.md`.
++- Use the existing commit format: `[TYPE] : description`.
++- Allowed types: `[ADD]`, `[MOD]`, `[REM]`, `[UPD]`, `[REFF]`.
++- Work on the assigned feature/bugfix branch.
++- Do not push directly to `main` or `develop`.
+ - Do not merge your own PR.
+-- Do not change unrelated files.
+-- Keep commits small and descriptive.
++- Do not force-push shared branches.
+ 
+ ## Completion Requirements
+-
+ Before declaring a task complete:
+-
+ 1. Implementation is finished.
+ 2. Tests are written.
+-3. Relevant tests pass.
+-4. Documentation is updated.
+-5. Changes are summarized.
+-6. Known limitations are reported.
++3. Relevant tests pass, and actual commands/results are reported.
++4. Documentation is updated where needed.
++5. The final diff contains only task-related changes.
++6. Known limitations and remaining risks are reported.
+diff --git a/backend/AGENTS.md b/backend/AGENTS.md
+new file mode 100644
+--- /dev/null
++++ b/backend/AGENTS.md
+--- /dev/null
++++ b/backend/AGENTS.md
+@@ -0,0 +1,46 @@
++# Backend Instructions
++
++These instructions supplement the repository-root `AGENTS.md`. The root instructions always apply.
++
++## Before editing
++- Inspect the actual backend layout before assuming a module or file path.
++- Read the relevant documents under `docs/architecture/`, especially the API contract, domain model, database design, business rules, and testing strategy.
++- The current repository may still be establishing its backend package structure. Do not move or rename existing files unless the assigned issue explicitly requires it.
++
++## Python and dependencies
++- Follow `.python-version` and `pyproject.toml`.
++- Use `uv` with the committed `uv.lock`.
++- Do not edit `requirements.txt`, `pyproject.toml`, or `uv.lock` independently; explain dependency changes in the PR and keep lockfiles synchronized.
++- Use Python type hints and Pydantic request/response schemas.
++- Prefer SQLAlchemy 2.x typed mappings and explicit async database APIs.
++
++## Backend boundaries
++- Routers handle HTTP concerns and delegate business operations.
++- Services enforce business rules and authorize domain operations.
++- Repositories/persistence adapters encapsulate database queries.
++- Keep AI-provider calls behind an injectable provider interface.
++- Do not make external AI calls from database models or repositories.
++- Do not put business logic in Pydantic validators or route handlers.
++
++## Transactions and concurrency
++- Make transaction ownership explicit. A service operation that must be atomic should own or clearly receive the transaction boundary.
++- Never rely on a pre-check in Python as the only protection against concurrent reservation or assignment.
++- Use database constraints and appropriate conditional updates/row locking for contested operations.
++- Do not generate or edit Alembic migrations concurrently with another developer. Coordinate a single migration owner for shared schema changes.
++- Use PostgreSQL integration tests for partial unique indexes, locks, isolation, and race conditions.
++- Idempotency state must survive process restarts; do not rely only on in-memory dictionaries.
++
++## Security and privacy
++- Derive the actor identity from the authenticated request context, never from an untrusted request body.
++- Enforce object-level authorization on every case, message, trip, item, note, and reservation operation.
++- Keep internal notes and private driver attributes out of passenger schemas and AI prompts.
++- Never log passwords, tokens, API keys, or sensitive passenger/driver details.
++
++## Testing
++- Use deterministic AI fakes in tests. Tests must not require Internet access or a real API key.
++- Test both API outcomes and persisted database state.
++- Include rollback, retry-after-commit, and simultaneous-request scenarios for critical operations.
++- Run:
++  - `uv run ruff check .`
++  - `uv run ruff format --check .`
++  - `uv run pytest -q` (when tests are present)
+diff --git a/frontend/AGENTS.md b/frontend/AGENTS.md
+new file mode 100644
+--- /dev/null
++++ b/frontend/AGENTS.md
+--- /dev/null
++++ b/frontend/AGENTS.md
+@@ -0,0 +1,40 @@
++# Frontend Instructions
++
++These instructions supplement the repository-root `AGENTS.md`. The root instructions always apply.
++
++## Before editing
++- Inspect the actual frontend structure and package manager before running commands.
++- Read the relevant API contracts and domain rules under `docs/architecture/`.
++- The frontend directory may be introduced during implementation. Do not assume a package manager or create a new lockfile before the team agrees on it.
++
++## Architecture
++- Use React and TypeScript with feature-oriented modules.
++- Keep API communication in a shared service/client layer rather than scattering fetch logic across components.
++- Keep feature-specific components, hooks, and state close to their feature.
++- Reuse shared types generated from or aligned with the approved backend API contract.
++- Keep presentation components separate from business/API orchestration.
++
++## API and state
++- Treat the backend as the authority for authentication, permissions, case ownership, reservation status, and delivery status.
++- Never use client-side checks as a substitute for backend authorization.
++- Handle loading, empty, error, and success states distinctly.
++- Preserve unsent drafts when requests fail or a case assignment changes.
++- Handle stale responses: an older response must not overwrite newer server state.
++- For retryable writes, reuse the same idempotency/client message ID where the API contract requires it.
++
++## Chat and streaming
++- Follow the documented SSE event contract.
++- Handle stream completion, cancellation, provider errors, network interruption, and retry separately.
++- Do not render HTML embedded in Markdown messages. Use a safe Markdown renderer and disable raw HTML.
++- Do not mark an incomplete assistant response as completed.
++- Stop AI streaming when the backend confirms human ownership, not merely when the support page opens.
++
++## Security and privacy
++- Do not expose internal notes, private driver details, or another passenger's information.
++- Do not store API secrets in frontend environment variables or browser bundles.
++- Treat all server-provided content as untrusted for rendering.
++
++## Quality
++- Follow the package scripts and lockfile already selected by the team.
++- Run the available lint, type-check, build, and test commands before submitting a PR.
++- Do not add dependencies without explaining why in the PR.
+diff --git a/docs/development/ai-agent-policy.md b/docs/development/ai-agent-policy.md
+new file mode 100644
+--- /dev/null
++++ b/docs/development/ai-agent-policy.md
+--- /dev/null
++++ b/docs/development/ai-agent-policy.md
+@@ -0,0 +1,118 @@
++# AI Coding-Agent Policy
++
++**Project:** Tracking Lost Staff  
++**Primary coding agent:** OpenAI Codex  
++**Version control:** Git and GitHub CLI  
++**Applies to:** All six developers and any coding-agent sessions
++
++## 1. Purpose
++
++This policy defines how developers use Codex and subagents without losing architectural consistency, code ownership, reviewability, or repository safety.
++
++AI agents assist with implementation. Human developers remain accountable for the code they submit.
++
++## 2. Roles
++
++| Role | Responsibility |
++|---|---|
++| Project Manager | Priorities, acceptance criteria, architecture coordination, integration decisions |
++| Feature Lead | Owns an issue/feature and coordinates its implementation |
++| Developer | Directs Codex, inspects changes, runs tests, and prepares the PR |
++| Primary Codex Agent | Implements one assigned issue within a defined scope |
++| Codex Subagent | Performs bounded analysis, test design, or review tasks |
++
++A subagent is not an additional human reviewer and cannot approve or merge a PR.
++
++## 3. One issue, one owner, one write scope
++
++- Every implementation session must reference a GitHub Issue.
++- Every issue has one accountable developer.
++- Each primary Codex session works on one issue at a time.
++- Each issue uses a dedicated feature branch and preferably an isolated Git worktree.
++- Define expected files/modules in the issue before coding.
++- Two write-enabled agents must not edit the same file at the same time.
++- Parallel subagents may investigate independently; parallel implementation is allowed only for non-overlapping file scopes with an explicit integration plan.
++- If an agent discovers that another module or shared contract must change, it must stop and request coordination rather than silently expanding scope.
++
++## 4. Shared-resource ownership
++
++The following resources require explicit coordination:
++
++- SQLAlchemy models shared across modules.
++- Shared enums and Pydantic schemas.
++- API contracts and OpenAPI behavior.
++- Alembic migration history.
++- Authentication dependencies and user context.
++- Common frontend API clients and shared TypeScript types.
++- CI, dependency manifests, and lockfiles.
++
++The Project Manager appoints a temporary owner/steward when a shared change is needed. Do not create competing Alembic revisions in parallel.
++
++## 5. Required agent workflow
++
++1. Read root `AGENTS.md` and applicable nested instructions.
++2. Read the relevant architecture and API documentation.
++3. Inspect the current code and tests.
++4. Restate the issue, acceptance criteria, assumptions, and affected files.
++5. Propose a short implementation plan before editing.
++6. Implement only the approved scope.
++7. Add or update tests.
++8. Run relevant checks and capture actual output.
++9. Inspect `git diff` and remove unrelated changes.
++10. Report changed files, commands/results, migration/API effects, limitations, and risks.
++11. Let the human developer prepare and submit the PR.
++
++## 6. Safe use of subagents
++
++Good parallel subagent tasks:
++- Read-only repository investigation.
++- Reviewing a design proposal.
++- Enumerating edge cases and test cases.
++- Reviewing a completed diff without editing it.
++- Implementing tests in a separate, non-overlapping file scope when coordinated.
++
++Avoid:
++- Multiple agents concurrently changing the same service or model.
++- Multiple agents creating migrations at the same time.
++- Multiple agents changing the same API contract.
++- Asking several agents to implement the same feature and then blindly combining outputs.
++
++## 7. Data, secrets, and command safety
++
++Agents must not:
++- Read, print, copy, or commit real `.env` secrets.
++- Include API keys, tokens, passwords, or real passenger/driver data in prompts, logs, tests, or commits.
++- Run destructive database commands against shared or production environments.
++- Force-push shared branches.
++- Change branch protection, repository permissions, or GitHub settings.
++- Merge or approve their own PR.
++- Claim a test, build, or command passed unless it was actually executed and its result inspected.
++
++Use synthetic test data and a disposable local/test database.
++
++## 8. Required human review
++
++The assigned developer must inspect the full diff and test results. A different human team member must review the PR. The Project Manager resolves cross-team contract or scope disputes.
++
++AI-generated review comments are advisory. A human reviewer owns the final review decision.
++
++## 9. Definition of Done
++
++A task is done only when:
++- Acceptance criteria are met.
++- Tests cover normal, error, and relevant concurrency/retry paths.
++- Relevant lint/type/build/test checks pass.
++- API/schema/migration documentation is updated.
++- No secret or unrelated file is included.
++- A human reviewer approves the PR.
++- The PR is merged into `develop` and the integrated behavior is verified.
++
++## 10. Escalation
++
++Stop and ask the Feature Lead/Project Manager when:
++- Requirements conflict or are ambiguous.
++- A shared API or database contract must change.
++- A migration conflicts with another branch.
++- An invariant cannot be guaranteed by the current design.
++- Tests require external services or real credentials.
++- The task scope is materially larger than its issue.
+diff --git a/docs/development/coding-standards.md b/docs/development/coding-standards.md
+new file mode 100644
+--- /dev/null
++++ b/docs/development/coding-standards.md
+--- /dev/null
++++ b/docs/development/coding-standards.md
+@@ -0,0 +1,72 @@
++# Coding Standards
++
++These are project-wide defaults. Existing code conventions and approved architecture documents take precedence where they are more specific.
++
++## 1. General
++- Prefer clear, explicit code over clever abstractions.
++- Keep changes small and focused on one issue.
++- Use descriptive names and meaningful error messages.
++- Avoid duplicate business rules across frontend and backend; the backend is authoritative.
++- Do not add dependencies without a concrete reason and PR explanation.
++
++## 2. Python / FastAPI
++- Follow the Python version in `.python-version` and `pyproject.toml`.
++- Use type hints for public functions and service interfaces.
++- Use Pydantic models for API input/output contracts.
++- Use SQLAlchemy 2.x typed mappings and async sessions where appropriate.
++- Keep route handlers thin; delegate business operations to services.
++- Keep persistence queries in repositories/adapters or the module's documented persistence layer.
++- Avoid broad `except Exception` unless it is a boundary that logs safely and maps to a known error.
++- Do not swallow cancellation exceptions in async streaming code.
++- Use Ruff for linting and formatting.
++
++## 3. Database
++- PostgreSQL is the source of truth for relational invariants.
++- Use foreign keys, unique constraints, check constraints, and indexes where they enforce real domain rules.
++- Define transaction boundaries explicitly.
++- Use migrations for schema changes; do not modify an existing applied migration.
++- Coordinate shared Alembic revisions through one migration owner.
++- Concurrency behavior must be tested against PostgreSQL, not inferred from SQLite or mocked repositories.
++- Store timestamps consistently (UTC recommended) and convert only at presentation boundaries.
++
++## 4. API
++- Follow `docs/architecture/api-contracts.md`.
++- Keep request and response schemas explicit.
++- Use consistent error response shapes and appropriate HTTP status codes.
++- Authenticate and authorize every protected operation on the server.
++- Enforce object ownership, not only user role.
++- Document intentional contract changes and update relevant tests.
++- Do not leak internal notes, private driver fields, or other passengers' data.
++
++## 5. Frontend / TypeScript
++- Use strict TypeScript types; avoid `any` unless justified and isolated.
++- Keep API calls in the shared API/service layer.
++- Handle loading, empty, error, and success states.
++- Do not treat frontend state as proof of authorization or reservation availability.
++- Ignore or reconcile stale responses so old data cannot overwrite newer server state.
++- Render Markdown safely; raw HTML must remain disabled.
++- Keep secrets out of browser code and frontend build variables.
++
++## 6. AI integration
++- Keep the provider behind an injectable interface.
++- Use deterministic fake providers in tests.
++- Do not send internal notes or private driver data to the model.
++- Preserve the passenger's submitted message if model generation fails.
++- Distinguish streaming, completed, failed, and cancelled assistant responses.
++- Record latency/request/token metrics without logging prompt secrets or private information.
++
++## 7. Testing
++- Test business behavior and persisted state, not only implementation details.
++- Unit-test pure domain/service logic.
++- Integration-test API and database behavior.
++- Use real PostgreSQL connections for race/constraint tests.
++- Test retries both before and after commit.
++- Keep AI tests offline and credential-free.
++- Use synthetic users, trips, reports, and messages.
++
++## 8. Git and commits
++- Follow `.github/GITFLOW.md`.
++- Commit format: `[TYPE] : description`.
++- Allowed types: `[ADD]`, `[MOD]`, `[REM]`, `[UPD]`, `[REFF]`.
++- Use one logical change per commit.
++- Write commit descriptions in English and in the imperative mood.
+diff --git a/docs/development/codex-task-template.md b/docs/development/codex-task-template.md
+new file mode 100644
+--- /dev/null
++++ b/docs/development/codex-task-template.md
+--- /dev/null
++++ b/docs/development/codex-task-template.md
+@@ -0,0 +1,70 @@
++# Codex Task Prompt Template
++
++Copy this prompt into the Codex session assigned to a GitHub Issue. Replace the placeholders.
++
++---
++
++You are a senior software engineer working on the Tracking Lost Staff repository.
++
++**Assigned issue:** #<ISSUE_NUMBER> — <ISSUE_TITLE>  
++**Responsible developer:** <DEVELOPER>  
++**Team:** <TEAM_A_OR_B_OR_C>  
++**Base branch:** `develop`  
++**Working branch:** `<FEATURE_BRANCH>`
++
++## Mandatory preparation
++1. Read the root `AGENTS.md`.
++2. Read all applicable nested `AGENTS.md` files.
++3. Read the relevant architecture, API contract, business-rule, and testing documents under `docs/architecture/`.
++4. Inspect the current implementation and tests. Do not assume the documented future folder structure already exists.
++5. Identify the exact files/modules in scope.
++
++## Before implementation
++Return a concise plan containing:
++- What acceptance criteria this issue implements.
++- Files/modules expected to change.
++- API and database effects.
++- Dependencies on other issues/teams.
++- Risks, edge cases, and assumptions.
++- Tests to add or update.
++
++Do not edit files until the plan is reviewed by the responsible developer when the change affects shared models, enums, API contracts, migrations, authorization, reservation, or delivery semantics.
++
++## Implementation constraints
++- Implement only this issue.
++- Follow root and nested `AGENTS.md` instructions.
++- Do not change approved contracts without explicit approval.
++- Do not modify unrelated files.
++- Do not create a competing Alembic migration.
++- Do not add dependencies without explaining the need.
++- Do not read or expose secrets.
++- Do not push, approve, or merge the PR.
++- Add tests for the acceptance criteria and relevant failure paths.
++
++## Critical invariants
++- One physical item has at most one active reservation.
++- One case has at most one current assigned agent.
++- Passenger access is restricted to that passenger's own data.
++- Internal notes and private driver attributes are excluded from passenger responses and AI context.
++- Retryable operations are idempotent according to the API contract.
++- Delivery-related database changes commit or roll back together.
++- AI tests run offline with deterministic fakes.
++
++## Verification
++Run the relevant checks available in this repository. Do not claim a command passed unless it was run successfully.
++Inspect:
++- `git status --short`
++- `git diff --check`
++- `git diff`
++
++## Final report
++Return:
++1. Implementation summary.
++2. Files changed.
++3. API/schema/migration changes.
++4. Tests and exact commands/results.
++5. Acceptance criteria met or not met.
++6. Known limitations and remaining risks.
++7. Any follow-up issues required.
++
++Do not mark the issue complete if any acceptance criterion remains unmet.
+diff --git a/docs/development/multi-agent-workflow.md b/docs/development/multi-agent-workflow.md
+new file mode 100644
+--- /dev/null
++++ b/docs/development/multi-agent-workflow.md
+--- /dev/null
++++ b/docs/development/multi-agent-workflow.md
+@@ -0,0 +1,131 @@
++# Codex Multi-Agent Development Workflow
++
++## 1. Team model
++
++Six developers work in three feature teams. Each developer directs one primary Codex session.
++
++| Team | Developers | Feature ownership |
++|---|---|---|
++| Team A | Dev 1 and Dev 2 | Authentication, trips, passenger workflow |
++| Team B | Dev 3 and Dev 4 | Cases, chat, AI, support |
++| Team C | Dev 5 and Dev 6 | Driver reports, found items, matching, reservations, delivery |
++
++Both members of a pair may work across frontend and backend. Split work by issue and file/module scope, not by technology layer.
++
++## 2. Work intake
++
++Every task starts as a GitHub Issue containing:
++- User/business problem.
++- Scope and out-of-scope items.
++- Acceptance criteria.
++- Team and accountable developer.
++- Priority and target date.
++- Dependencies.
++- API/database impact.
++- Test expectations.
++
++A developer should not start a task whose shared contract or dependency is unresolved.
++
++## 3. Isolated worktrees
++
++Use a separate worktree for each independent coding session. Example for issue 42:
++
++```bash
++git fetch origin
++git worktree add ../Tracking-Lost-Staff-42 \
++  -b feature/42-atomic-reservation origin/develop
++cd ../Tracking-Lost-Staff-42
++codex
++```
++
++If the branch already exists:
++
++```bash
++git fetch origin
++git worktree add ../Tracking-Lost-Staff-42 \
++  --track -b feature/42-atomic-reservation \
++  origin/feature/42-atomic-reservation
++```
++
++Do not have multiple Codex write sessions share one worktree.
++
++## 4. Branch and commit rules
++
++- Features: `feature/<issue-number>-<short-description>`
++- Bug fixes: `bugfix/<issue-number>-<short-description>`
++- Use the base branch `develop`.
++- Follow `.github/GITFLOW.md` for commit prefixes.
++- Commit format: `[TYPE] : description`.
++- Keep a branch focused on one issue.
++
++## 5. Local verification
++
++Use the repository's actual scripts and package manager. Current Python checks are:
++
++```bash
++uv sync --locked --group dev
++uv run ruff check .
++uv run ruff format --check .
++uv run pytest -q
++```
++
++Run the test command once the test suite exists. Frontend commands must follow the package manager and scripts selected when the frontend is added.
++
++For database and concurrency tests, use a disposable PostgreSQL database matching the project's supported version.
++
++## 6. Pull Request workflow
++
++```bash
++git status --short
++git diff --check
++git diff
++
++git add <task-related-files>
++git commit -m "[ADD] : implement atomic item reservation"
++git push -u origin feature/42-atomic-reservation
++
++gh pr create \
++  --base develop \
++  --title "[ADD] : implement atomic item reservation" \
++  --body "Closes #42. Implements the reservation transaction and concurrency protection."
++```
++
++Then:
++
++```bash
++gh pr checks --watch
++gh pr view --web
++```
++
++The PR must:
++- Link the issue (`Closes #42`).
++- Describe implementation and design choices.
++- List database/API changes.
++- Include test commands and actual results.
++- State AI-agent assistance where relevant.
++- Have at least one human review.
++- Pass required CI checks.
++
++Only an authorized human reviewer/maintainer merges the PR.
++
++## 7. Integration cadence
++
++- Integrate small PRs into `develop` daily.
++- Rebase/update feature branches from `develop` before final review when required.
++- Do not combine unrelated features into one PR.
++- Coordinate shared model/schema changes before implementation.
++- Coordinate Alembic migrations through one migration steward.
++- Run the integrated application after merging cross-module changes.
++
++## 8. Project Manager dashboard
++
++Track these fields in GitHub Projects:
++- Status: Backlog, Ready, In Progress, In Review, Testing, Done.
++- Team: A, B, C.
++- Priority: Critical, High, Medium, Low.
++- Assignee.
++- Target date.
++- Estimate.
++- Blocking issue/dependency.
++
++A task is Done only after it is merged and verified in the integrated application.
+diff --git a/docs/development/INSTALL-FRAMEWORK.md b/docs/development/INSTALL-FRAMEWORK.md
+new file mode 100644
+--- /dev/null
++++ b/docs/development/INSTALL-FRAMEWORK.md
+--- /dev/null
++++ b/docs/development/INSTALL-FRAMEWORK.md
+@@ -0,0 +1,63 @@
++# Installing the Codex Development Framework
++
++This framework was prepared for the current `develop` branch of `quera-team/Tracking-Lost-Staff`.
++
++## Existing files preserved
++The repository already contains:
++- Root `AGENTS.md`.
++- `.github/GITFLOW.md`.
++- `.github/ISSUE_TEMPLATE/bug_report.md`.
++- `docs/architecture/`.
++- `docs/prompts/`.
++
++The framework extends the existing root instructions and does not replace the architecture documentation, README, Gitflow guide, or existing bug template.
++
++## Files added
++- `backend/AGENTS.md`
++- `frontend/AGENTS.md`
++- `docs/development/ai-agent-policy.md`
++- `docs/development/coding-standards.md`
++- `docs/development/codex-task-template.md`
++- `docs/development/multi-agent-workflow.md`
++- `.github/ISSUE_TEMPLATE/feature_request.yml`
++- `.github/pull_request_template.md`
++- `.github/CODEOWNERS`
++- `.github/workflows/ci.yml`
++
++## Apply
++1. Create a local branch from the latest `develop`.
++2. Extract/copy the framework files into the repository root.
++3. Review the updated root `AGENTS.md`.
++4. Review the CI workflow against the current `pyproject.toml` and `uv.lock`.
++5. Replace the CODEOWNERS examples with actual GitHub usernames or team slugs.
++6. Commit and open a PR targeting `develop`.
++
++## Local commands
++
++```bash
++git switch develop
++git pull --ff-only origin develop
++git switch -c chore/codex-team-framework
++
++# Copy the extracted framework contents into this repository.
++# Inspect before staging:
++git status --short
++git diff --check
++git diff
++
++git add AGENTS.md backend frontend docs/development .github
++git commit -m "[ADD] : add Codex team development framework"
++git push -u origin chore/codex-team-framework
++
++gh pr create --base develop \
++  --title "[ADD] : add Codex team development framework" \
++  --body "Adds repository-specific Codex instructions, collaboration policy, issue/PR templates, and Python CI."
++```
++
++## Repository-specific notes
++- Python is currently configured as 3.12 in `.python-version`.
++- Dependencies are managed by `pyproject.toml` and `uv.lock`.
++- The current tree does not yet contain a `frontend/` application or a `backend/` package. Nested instructions are ready for those directories when they are introduced.
++- The CI workflow initially runs Python lint/format checks. It runs pytest when Python test files are present.
++- A frontend CI job should be added once the team commits a frontend package manifest and lockfile.
++- CODEOWNERS contains commented examples only because actual developer GitHub usernames/team slugs were not supplied. It does not enforce ownership until configured.
+diff --git a/.github/ISSUE_TEMPLATE/feature_request.yml b/.github/ISSUE_TEMPLATE/feature_request.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/ISSUE_TEMPLATE/feature_request.yml
+--- /dev/null
++++ b/.github/ISSUE_TEMPLATE/feature_request.yml
+@@ -0,0 +1,68 @@
++name: Feature Request
++description: Propose a feature or implementation task for the Lost & Found system.
++title: "[ADD] : "
++body:
++  - type: textarea
++    id: problem
++    attributes:
++      label: Problem / user need
++      description: Explain the user or business problem this task addresses.
++      placeholder: As a passenger/support agent, I need...
++    validations:
++      required: true
++  - type: textarea
++    id: scope
++    attributes:
++      label: Scope
++      description: Describe what is included and explicitly list out-of-scope work.
++    validations:
++      required: true
++  - type: textarea
++    id: acceptance
++    attributes:
++      label: Acceptance criteria
++      description: Provide observable, testable conditions for completion.
++      placeholder: |
++        - [ ] Given ..., when ..., then ...
++        - [ ] ...
++    validations:
++      required: true
++  - type: dropdown
++    id: team
++    attributes:
++      label: Responsible team
++      options:
++        - Team A — Authentication and Passenger
++        - Team B — Cases, Chat, AI and Support
++        - Team C — Lost & Found and Reservations
++        - Cross-team
++    validations:
++      required: true
++  - type: dropdown
++    id: priority
++    attributes:
++      label: Priority
++      options:
++        - Critical
++        - High
++        - Medium
++        - Low
++    validations:
++      required: true
++  - type: textarea
++    id: dependencies
++    attributes:
++      label: Dependencies and blockers
++      description: List prerequisite issues, shared contracts, or other teams.
++  - type: textarea
++    id: api_database
++    attributes:
++      label: API / database impact
++      description: List expected endpoint, schema, migration, or shared-model changes. Write "None known" if not applicable.
++  - type: textarea
++    id: tests
++    attributes:
++      label: Test expectations
++      description: Include normal, error, retry, privacy, and concurrency cases where relevant.
++    validations:
++      required: true
+diff --git a/.github/pull_request_template.md b/.github/pull_request_template.md
+new file mode 100644
+--- /dev/null
++++ b/.github/pull_request_template.md
+--- /dev/null
++++ b/.github/pull_request_template.md
+@@ -0,0 +1,52 @@
++## Summary
++
++Describe what this PR changes and why.
++
++## Related issue
++
++Closes #
++
++## Team and ownership
++
++- Team: [A / B / C / Cross-team]
++- Responsible developer:
++- Codex used: [Yes / No]
++- Human reviewer:
++
++## Scope
++
++- [ ] The changes are limited to the assigned issue.
++- [ ] Acceptance criteria are met.
++- [ ] No unrelated files or generated artifacts are included.
++
++## Architecture and contracts
++
++- [ ] Approved architecture and module boundaries are respected.
++- [ ] API contract changes are documented and approved.
++- [ ] Database changes include an Alembic migration where required.
++- [ ] Shared enums/models/schemas were coordinated with their owner.
++- [ ] Privacy and authorization rules are enforced server-side.
++
++## Tests and verification
++
++Commands actually run:
++
++```text
++<command and result>
++```
++
++- [ ] Unit tests added/updated.
++- [ ] Integration tests added/updated where needed.
++- [ ] Concurrency/retry/failure tests added where relevant.
++- [ ] Formatting/lint/type/build checks pass.
++- [ ] No external AI key or Internet access is required by automated tests.
++
++## Data and migration safety
++
++- [ ] No secrets or real passenger/driver data are included.
++- [ ] Migration is safe and has been reviewed.
++- [ ] Transaction and rollback behavior is covered where applicable.
++
++## Risks and follow-up
++
++List known limitations, assumptions, or follow-up issues. Write "None known" if none.
+diff --git a/.github/CODEOWNERS b/.github/CODEOWNERS
+new file mode 100644
+--- /dev/null
++++ b/.github/CODEOWNERS
+--- /dev/null
++++ b/.github/CODEOWNERS
+@@ -0,0 +1,12 @@
++# CODEOWNERS template.
++# Replace the examples below with actual GitHub usernames or organization team slugs.
++# Do not uncomment a rule until the owner exists and has repository access.
++#
++# Example:
++# /docs/ @quera-team/<architecture-maintainers-team>
++# /backend/ @quera-team/<backend-team>
++# /frontend/ @quera-team/<frontend-team>
++# /.github/ @quera-team/<repository-maintainers-team>
++#
++# Actual ownership is intentionally not assigned yet because developer GitHub
++# usernames and team slugs have not been provided.
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+new file mode 100644
+--- /dev/null
++++ b/.github/workflows/ci.yml
+--- /dev/null
++++ b/.github/workflows/ci.yml
+@@ -0,0 +1,71 @@
++name: CI
++
++on:
++  pull_request:
++    branches:
++      - develop
++      - main
++  push:
++    branches:
++      - develop
++      - main
++
++permissions:
++  contents: read
++
++concurrency:
++  group: ci-${{ github.workflow }}-${{ github.ref }}
++  cancel-in-progress: true
++
++jobs:
++  python-quality:
++    name: Python quality checks
++    runs-on: ubuntu-latest
++
++    steps:
++      - name: Check out repository
++        uses: actions/checkout@v7
++
++      - name: Set up Python
++        uses: actions/setup-python@v7
++        with:
++          python-version-file: .python-version
++
++      - name: Install uv
++        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
++        with:
++          enable-cache: true
++          cache-dependency-glob: |
++            pyproject.toml
++            uv.lock
++
++      - name: Install locked dependencies
++        run: uv sync --locked --group dev --no-install-project
++
++      - name: Ruff lint
++        run: uv run --no-sync ruff check .
++
++      - name: Ruff format check
++        run: uv run --no-sync ruff format --check .
++
++      - name: Detect Python tests
++        id: detect-tests
++        shell: bash
++        run: |
++          if find . \
++            -path './.git' -prune -o \
++            -path './.venv' -prune -o \
++            -type f \( -name 'test_*.py' -o -name '*_test.py' \) \
++            -print -quit | grep -q .; then
++            echo "present=true" >> "$GITHUB_OUTPUT"
++          else
++            echo "present=false" >> "$GITHUB_OUTPUT"
++          fi
++
++      - name: Run pytest
++        if: steps.detect-tests.outputs.present == 'true'
++        run: uv run --no-sync pytest -q
++
++      - name: Report missing tests
++        if: steps.detect-tests.outputs.present == 'false'
++        run: echo "::warning::No Python test files were found. Add tests before feature PRs rely on this check."
