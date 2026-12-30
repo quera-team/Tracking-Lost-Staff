@@ -6,18 +6,19 @@ Copy this prompt into the Codex session assigned to a GitHub Issue. Replace the 
 
 You are a senior software engineer working on the Tracking Lost Staff repository.
 
-**Assigned issue:** #<ISSUE_NUMBER> — <ISSUE_TITLE>  
-**Responsible developer:** <DEVELOPER>  
-**Team:** <TEAM_A_OR_B_OR_C>  
-**Base branch:** `develop`  
+**Assigned issue:** #<ISSUE_NUMBER> — <ISSUE_TITLE>
+**Responsible developer:** <DEVELOPER>
+**Team:** <TEAM_A_OR_B_OR_C>
+**Base branch:** `develop`
 **Working branch:** `<FEATURE_BRANCH>`
 
 ## Mandatory preparation
 1. Read the root `AGENTS.md`.
 2. Read all applicable nested `AGENTS.md` files.
-3. Read the relevant architecture, API contract, business-rule, and testing documents under `docs/architecture/`.
-4. Inspect the current implementation and tests. Do not assume the documented future folder structure already exists.
-5. Identify the exact files/modules in scope.
+3. Read the relevant canonical documents under `docs/architecture/`: `product-requirements.md`, `business-rules.md`, `domain-model.md`, `database-design.md`, `api-contracts.md`, `security-requirements.md`, and `testing-strategy.md`.
+4. Check `docs/architecture/decision-register.md` before relying on an unresolved decision.
+5. Inspect the current implementation and tests. Do not assume the documented future folder structure already exists.
+6. Identify the exact files/modules in scope.
 
 ## Before implementation
 Return a concise plan containing:
@@ -48,6 +49,7 @@ Do not edit files until the plan is reviewed by the responsible developer when t
 - Internal notes and private driver attributes are excluded from passenger responses and AI context.
 - Retryable operations are idempotent according to the API contract.
 - Delivery-related database changes commit or roll back together.
+- Restart recovery and stale-client behavior follow `security-requirements.md` and `testing-strategy.md`.
 - AI tests run offline with deterministic fakes.
 
 ## Verification

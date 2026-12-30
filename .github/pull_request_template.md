@@ -22,10 +22,18 @@ Closes #
 ## Architecture and contracts
 
 - [ ] Approved architecture and module boundaries are respected.
+- [ ] Canonical documents under `docs/architecture/` are updated where a shared contract changed.
+- [ ] No unresolved decision is represented as approved; related `decision-register.md` IDs are listed below.
 - [ ] API contract changes are documented and approved.
 - [ ] Database changes include an Alembic migration where required.
 - [ ] Shared enums/models/schemas were coordinated with their owner.
 - [ ] Privacy and authorization rules are enforced server-side.
+
+Related decision IDs:
+
+```text
+<D-xxx or "None">
+```
 
 ## Tests and verification
 

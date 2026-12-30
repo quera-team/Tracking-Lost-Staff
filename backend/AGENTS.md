@@ -4,7 +4,8 @@ These instructions supplement the repository-root `AGENTS.md`. The root instruct
 
 ## Before editing
 - Inspect the actual backend layout before assuming a module or file path.
-- Read the relevant documents under `docs/architecture/`, especially the API contract, domain model, database design, business rules, and testing strategy.
+- Read the canonical documents in `docs/architecture/`: `product-requirements.md`, `business-rules.md`, `domain-model.md`, `database-design.md`, `api-contracts.md`, `security-requirements.md`, and `testing-strategy.md`.
+- Check `docs/architecture/decision-register.md` before relying on an unresolved product or architecture choice.
 - The current repository may still be establishing its backend package structure. Do not move or rename existing files unless the assigned issue explicitly requires it.
 
 ## Python and dependencies
@@ -35,11 +36,13 @@ These instructions supplement the repository-root `AGENTS.md`. The root instruct
 - Enforce object-level authorization on every case, message, trip, item, note, and reservation operation.
 - Keep internal notes and private driver attributes out of passenger schemas and AI prompts.
 - Never log passwords, tokens, API keys, or sensitive passenger/driver details.
+- Follow `docs/architecture/security-requirements.md` for JWT validation, current-owner checks, idempotency, atomic delivery, restart recovery, and stale-client handling.
 
 ## Testing
+- Follow `docs/architecture/testing-strategy.md`.
 - Use deterministic AI fakes in tests. Tests must not require Internet access or a real API key.
 - Test both API outcomes and persisted database state.
-- Include rollback, retry-after-commit, and simultaneous-request scenarios for critical operations.
+- Include rollback, retry-after-commit, restart, stale-version, and simultaneous-request scenarios for critical operations.
 - Run:
   - `uv run ruff check .`
   - `uv run ruff format --check .`

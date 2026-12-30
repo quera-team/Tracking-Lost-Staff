@@ -24,18 +24,18 @@ Supporting branches:
 
 ## 2. Branch Naming Convention
 
-Use lowercase names with hyphens to separate words.
+Use lowercase names with hyphens to separate words. Feature and bugfix branches include the GitHub issue number so they match `docs/development/multi-agent-workflow.md`.
 
 ### Feature
 ```bash
-feature/add-user-authentication
-feature/implement-logging
+feature/42-add-user-authentication
+feature/57-implement-logging
 ```
 
 ### Bugfix
 ```bash
-bugfix/fix-null-pointer
-bugfix/resolve-connection-timeout
+bugfix/63-fix-null-pointer
+bugfix/71-resolve-connection-timeout
 ```
 
 ### Release
@@ -55,7 +55,7 @@ hotfix/security-patch
 ```bash
 git checkout develop
 git pull origin develop
-git checkout -b feature/add-user-authentication
+git checkout -b feature/42-add-user-authentication
 ```
 
 ---
@@ -115,7 +115,7 @@ git pull origin develop
 **2. Create a feature branch**
 
 ```bash
-git checkout -b feature/feature-name
+git checkout -b feature/42-feature-name
 ```
 
 **3. Implement and commit changes**
@@ -128,7 +128,7 @@ git commit -m "[ADD] : implement feature description"
 **4. Push the branch**
 
 ```bash
-git push -u origin feature/feature-name
+git push -u origin feature/42-feature-name
 ```
 
 **5. Create a Pull Request**
@@ -136,7 +136,7 @@ git push -u origin feature/feature-name
 Create a Pull Request with:
 
 - Base branch: `develop`
-- Compare branch: `feature/feature-name`
+- Compare branch: `feature/42-feature-name`
 
 **6. Review and merge**
 
@@ -158,7 +158,7 @@ For regular bug fixes:
 ```bash
 git checkout develop
 git pull origin develop
-git checkout -b bugfix/bug-description
+git checkout -b bugfix/63-bug-description
 ```
 
 After fixing the issue:
@@ -166,7 +166,7 @@ After fixing the issue:
 ```bash
 git add .
 git commit -m "[MOD] : fix connection timeout"
-git push -u origin bugfix/bug-description
+git push -u origin bugfix/63-bug-description
 ```
 
 Create a Pull Request targeting `develop`.

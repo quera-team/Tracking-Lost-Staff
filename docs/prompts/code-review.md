@@ -10,8 +10,9 @@ Focus on:
 4. Race conditions and concurrency.
 5. Idempotency.
 6. Error handling.
-7. Test coverage.
-8. Maintainability.
+7. Restart recovery and stale-client behavior.
+8. Test coverage.
+9. Maintainability.
 
 Check these critical rules:
 
@@ -20,7 +21,11 @@ Check these critical rules:
 - Delivery is atomic.
 - Repeated requests do not create duplicates.
 - Passenger data remains private.
+- Internal notes and driver-private data never reach passenger or AI paths.
 - AI failures do not remove stored messages.
+- Stale versions and out-of-order responses cannot overwrite newer server state.
+
+Use `docs/architecture/business-rules.md`, `security-requirements.md`, and `testing-strategy.md` as the review authority. Check `decision-register.md` before treating an unresolved decision as a defect.
 
 Do not modify files.
 
@@ -36,5 +41,6 @@ For every finding, include:
 - Explanation of the problem.
 - Reproduction or failure scenario.
 - Recommended correction.
+- Required database, API, and automated-test protection where applicable.
 
 Do not report speculative problems as confirmed bugs.

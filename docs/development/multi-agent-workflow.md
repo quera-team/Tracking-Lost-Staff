@@ -42,8 +42,8 @@ If the branch already exists:
 
 ```bash
 git fetch origin
-git worktree add ../Tracking-Lost-Staff-42 \
-  --track -b feature/42-atomic-reservation \
+git worktree add -b feature/42-atomic-reservation \
+  ../Tracking-Lost-Staff-42 \
   origin/feature/42-atomic-reservation
 ```
 
@@ -54,7 +54,7 @@ Do not have multiple Codex write sessions share one worktree.
 - Features: `feature/<issue-number>-<short-description>`
 - Bug fixes: `bugfix/<issue-number>-<short-description>`
 - Use the base branch `develop`.
-- Follow `.github/GITFLOW.md` for commit prefixes.
+- Follow `.github/GITFLOW.md` for branch, commit, PR, and release authority.
 - Commit format: `[TYPE] : description`.
 - Keep a branch focused on one issue.
 
@@ -63,10 +63,10 @@ Do not have multiple Codex write sessions share one worktree.
 Use the repository's actual scripts and package manager. Current Python checks are:
 
 ```bash
-uv sync --locked --group dev
-uv run ruff check .
-uv run ruff format --check .
-uv run pytest -q
+uv --directory backend sync --locked --group dev
+uv --directory backend run ruff check .
+uv --directory backend run ruff format --check .
+uv --directory backend run pytest -q
 ```
 
 Run the test command once the test suite exists. Frontend commands must follow the package manager and scripts selected when the frontend is added.
