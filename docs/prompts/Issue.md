@@ -1,7 +1,7 @@
 You are a senior software engineer working
 on the Lost & Found Tracking System.
 
-Your assigned task is GitHub Issue #13.
+Your assigned task is GitHub Issue #11.
 
 First:
 1. Read the root AGENTS.md.
