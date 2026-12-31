@@ -1,6 +1,6 @@
-# Implementation Roadmap — Solo Execution
+# Implementation Roadmap
 
-**Owner:** Project Manager / primary developer
+**Owner:** Project Manager
 **Architecture gate:** GitHub Issue #15
 **Rule:** Do not start feature implementation until the relevant decisions are approved and canonical contracts are merged.
 
@@ -18,7 +18,7 @@ Maintain `docs/architecture/security-requirements.md` and map each security inva
 Maintain `docs/architecture/product-requirements.md`, `database-design.md`, `domain-model.md`, `business-rules.md`, `api-contracts.md`, `architecture-decisions.md`, `security-requirements.md`, and `testing-strategy.md`. The legacy schema is archived under `docs/archive/architecture/`; do not maintain two competing schema sources.
 
 ### A0.4 — Architecture approval
-Complete `docs/architecture/documentation-validation-report.md` and update `decision-register.md`. Close Issue #15 only when all P0 decisions are resolved or explicitly accepted as blockers and all canonical documents agree.
+Complete [documentation-validation-report.md](../archive/consolidation-2026-12-30/documentation-validation-report.md) and update `decision-register.md`. Close Issue #15 only when all P0 decisions are resolved or explicitly accepted as blockers and all canonical documents agree.
 
 ## Phase 1 — Repository and backend foundation
 
@@ -27,6 +27,7 @@ Complete `docs/architecture/documentation-validation-report.md` and update `deci
 - Confirm current backend runtime status.
 - Document reproducible local setup.
 - Do not add a second package manager or lockfile.
+- Determine whether `requirements.txt` is still required, redundant, or should be removed; document the decision and update repository references consistently.
 
 ### I2 — Establish FastAPI application foundation
 - Application factory/entry point.
@@ -129,6 +130,7 @@ Complete `docs/architecture/documentation-validation-report.md` and update `deci
 - Passenger-safe item DTO.
 - PostgreSQL and privacy tests.
 
+
 **Dependencies:** I3, I4.
 
 ### I12 — Implement report linking and physical identity reconciliation
@@ -206,6 +208,6 @@ Complete `docs/architecture/documentation-validation-report.md` and update `deci
 
 **Dependencies:** I1–I16; I17 if outbox selected.
 
-## Solo execution rule
+## Execution rule
 
-Work on one write-enabled issue at a time. Read-only analysis can be delegated to separate Codex subagents, but do not run concurrent write agents against shared models, API contracts, lockfiles, or Alembic history. This follows the repository's `AGENTS.md` and `docs/development/ai-agent-policy.md`.
+The team consists of five developers and one Project Manager. Each issue has one accountable developer and uses an isolated branch/worktree. Parallel implementation is allowed only for non-overlapping file scopes with an explicit integration plan coordinated by the Project Manager. Shared models, API contracts, lockfiles, and Alembic history require coordination before changes; do not create competing Alembic revisions. This follows `AGENTS.md`, `docs/development/ai-agent-policy.md`, and `docs/development/multi-agent-workflow.md`.

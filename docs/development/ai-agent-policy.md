@@ -3,7 +3,7 @@
 **Project:** Tracking Lost Staff
 **Primary coding agent:** OpenAI Codex
 **Version control:** Git and GitHub CLI
-**Applies to:** All six developers and any coding-agent sessions
+**Applies to:** All five developers, the Project Manager, and any coding-agent sessions
 
 ## 1. Purpose
 
@@ -13,15 +13,14 @@ AI agents assist with implementation. Human developers remain accountable for th
 
 ## 1.1 Canonical documentation authority
 
-Read the relevant documents under `docs/architecture/` before implementation. Each subject has one authoritative document; the authority map is in `docs/architecture/documentation-audit-report.md`. Check `docs/architecture/decision-register.md` before relying on an unresolved product or architecture choice. Do not create a second specification for the same subject.
+Read the relevant documents under `docs/architecture/` before implementation. Each subject has one authoritative document; the documentation authority map is [README.md §10](../../README.md#10-documentation-authority). Check `docs/architecture/decision-register.md` before relying on an unresolved product or architecture choice. Do not create a second specification for the same subject.
 
 ## 2. Roles
 
 | Role | Responsibility |
 |---|---|
-| Project Manager | Priorities, acceptance criteria, architecture coordination, integration decisions |
-| Feature Lead | Owns an issue/feature and coordinates its implementation |
-| Developer | Directs Codex, inspects changes, runs tests, and prepares the PR |
+| Project Manager | Prioritizes work, approves requirements and acceptance criteria, coordinates shared architecture and API/database contracts, resolves cross-module conflicts, and coordinates integration and release readiness. |
+| Developer (five developers) | Works on individually assigned issues, directs Codex, inspects changes, runs tests, and prepares the PR. Each issue has one accountable developer. |
 | Primary Codex Agent | Implements one assigned issue within a defined scope |
 | Codex Subagent | Performs bounded analysis, test design, or review tasks |
 
@@ -98,7 +97,7 @@ Use synthetic test data and a disposable local/test database.
 
 ## 8. Required human review
 
-The assigned developer must inspect the full diff and test results. A different human team member must review the PR. The Project Manager resolves cross-team contract or scope disputes.
+The assigned developer must inspect the full diff and test results. A human reviewer other than the assigned developer must review the PR; the assigned developer must not approve or merge their own PR. The Project Manager resolves cross-module contract or scope disputes.
 
 AI-generated review comments are advisory. A human reviewer owns the final review decision.
 
@@ -115,7 +114,7 @@ A task is done only when:
 
 ## 10. Escalation
 
-Stop and ask the Feature Lead/Project Manager when:
+Stop and ask the Project Manager when:
 - Requirements conflict or are ambiguous.
 - A shared API or database contract must change.
 - A migration conflicts with another branch.

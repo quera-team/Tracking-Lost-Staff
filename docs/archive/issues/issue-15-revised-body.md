@@ -1,6 +1,6 @@
 # [UPD] : consolidate architecture, database schema, API contracts and security requirements
 
-> **Archived planning record:** This Issue #15 body is historical. Active requirements are in `docs/architecture/`; see [documentation-audit-report.md](../../architecture/documentation-audit-report.md) and [decision-register.md](../../architecture/decision-register.md).
+> **Archived planning record:** This Issue #15 body is historical. Active requirements are in `docs/architecture/`; see [documentation-audit-report.md](../consolidation-2026-12-30/documentation-audit-report.md) and [decision-register.md](../../architecture/decision-register.md).
 
 ## Objective
 

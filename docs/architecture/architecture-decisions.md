@@ -64,18 +64,19 @@
 **Reason:** IDs do not grant access; explicit scope checks prevent IDOR and reduce existence leaks.
 **Alternative:** Role-only route checks (insufficient for per-object privacy).
 
-## ADR-010: Proposed module ownership and integration
+## ADR-010: Team model and module ownership
 
-**Decision:** Split the six developers into three two-person feature groups aligned with the scenario document, and appoint the project manager to own acceptance criteria and open product questions.
-**Reason:** Each group owns a vertical slice while cross-module contracts remain explicit.
+**Decision:** Use five developers and one Project Manager. The Project Manager prioritizes work, approves requirements and acceptance criteria, coordinates shared architecture and API/database contracts, resolves cross-module conflicts, and coordinates integration and release readiness. Each issue has one accountable developer who works in an isolated branch/worktree and submits a PR for human review.
+**Reason:** A small developer group with explicit module boundaries keeps cross-module contracts explicit while the Project Manager retains acceptance and integration authority.
 **Alternatives:** Layer-based ownership (creates handoffs); one person per feature (too many integration edges).
 
-| Team | Module boundary | Owns | Consumes or shares |
-|---|---|---|---|
-| A (2 developers) | Identity, auth, trips, passenger shell and workflow | User and trip APIs, token identity, passenger trip selection | Shared user/trip IDs, auth dependencies, public case schemas |
-| B (2 developers) | Cases, messages, support queue and assignment, AI orchestration | Case lifecycle, conversation API, assignment, SSE adapter | Auth context, item/reservation command interface, AI provider protocol |
-| C (2 developers) | Driver reports, found items, matching workflow, reservations and delivery | Inventory model and API, merge, reservation and delivery transaction | Case ownership authorization interface, event and idempotency contracts |
-| Project manager | Product acceptance, prioritization, unresolved policy decisions | Definition of done and review coordination | Approves semantics for lifecycle, privacy, cancellation, delivery |
+| Module boundary | Owns | Consumes or shares |
+|---|---|---|
+| Identity, auth, trips, passenger shell and workflow | User and trip APIs, token identity, passenger trip selection | Shared user/trip IDs, auth dependencies, public case schemas |
+| Cases, messages, support queue and assignment, AI orchestration | Case lifecycle, conversation API, assignment, SSE adapter | Auth context, item/reservation command interface, AI provider protocol |
+| Driver reports, found items, matching workflow, reservations and delivery | Inventory model and API, merge, reservation and delivery transaction | Case ownership authorization interface, event and idempotency contracts |
+
+Developers are assigned to issues by the Project Manager and may work across module boundaries. Shared architecture and API/database contracts are coordinated by the Project Manager before implementation.
 
 Shared interfaces to freeze before parallel implementation: UUID and enum conventions; Pydantic schemas and error envelope; authenticated user context; async session and transaction ownership; idempotency contract; case ownership policy; event taxonomy; pagination; clock and timezone; AI provider protocol. Modules expose service-level commands and queries and schemas. Avoid importing another module's repositories or writing its tables except through documented transaction services.
 

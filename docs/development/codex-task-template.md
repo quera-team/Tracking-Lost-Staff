@@ -7,26 +7,25 @@ Copy this prompt into the Codex session assigned to a GitHub Issue. Replace the 
 You are a senior software engineer working on the Tracking Lost Staff repository.
 
 **Assigned issue:** #<ISSUE_NUMBER> — <ISSUE_TITLE>
-**Responsible developer:** <DEVELOPER>
-**Team:** <TEAM_A_OR_B_OR_C>
+**Accountable developer:** <DEVELOPER>
 **Base branch:** `develop`
 **Working branch:** `<FEATURE_BRANCH>`
 
 ## Mandatory preparation
 1. Read the root `AGENTS.md`.
 2. Read all applicable nested `AGENTS.md` files.
-3. Read the relevant canonical documents under `docs/architecture/`: `product-requirements.md`, `business-rules.md`, `domain-model.md`, `database-design.md`, `api-contracts.md`, `security-requirements.md`, and `testing-strategy.md`.
+3. Read the documentation authority map in [README.md §10](../../README.md#10-documentation-authority) and the relevant canonical documents under `docs/architecture/`: `product-requirements.md`, `business-rules.md`, `domain-model.md`, `database-design.md`, `api-contracts.md`, `architecture-decisions.md`, `security-requirements.md`, and `testing-strategy.md`.
 4. Check `docs/architecture/decision-register.md` before relying on an unresolved decision.
-5. Inspect the current implementation and tests. Do not assume the documented future folder structure already exists.
-6. Identify the exact files/modules in scope.
+5. Inspect the current implementation, tests, and existing conventions. Do not assume the documented future folder structure already exists.
+6. Identify the exact files/modules in scope and possible dependencies, database effects, risks, and missing requirements.
 
 ## Before implementation
 Return a concise plan containing:
 - What acceptance criteria this issue implements.
 - Files/modules expected to change.
 - API and database effects.
-- Dependencies on other issues/teams.
-- Risks, edge cases, and assumptions.
+- Dependencies on other issues or shared modules.
+- Risks, edge cases, assumptions, and missing requirements.
 - Tests to add or update.
 
 Do not edit files until the plan is reviewed by the responsible developer when the change affects shared models, enums, API contracts, migrations, authorization, reservation, or delivery semantics.
@@ -38,8 +37,11 @@ Do not edit files until the plan is reviewed by the responsible developer when t
 - Do not modify unrelated files.
 - Do not create a competing Alembic migration.
 - Do not add dependencies without explaining the need.
-- Do not read or expose secrets.
+- Do not read, modify, or expose `.env` files or secrets.
+- Do not push directly to `develop` or `main`.
 - Do not push, approve, or merge the PR.
+- Do not skip tests.
+- Preserve existing functionality.
 - Add tests for the acceptance criteria and relevant failure paths.
 
 ## Critical invariants
@@ -53,7 +55,7 @@ Do not edit files until the plan is reviewed by the responsible developer when t
 - AI tests run offline with deterministic fakes.
 
 ## Verification
-Run the relevant checks available in this repository. Do not claim a command passed unless it was run successfully.
+Run the relevant tests, formatting, and lint checks available in this repository. Do not claim a command passed unless it was run successfully.
 Inspect:
 - `git status --short`
 - `git diff --check`

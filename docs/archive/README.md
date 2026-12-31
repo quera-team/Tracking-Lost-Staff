@@ -14,6 +14,16 @@ This directory contains historical proposals, legacy schemas, and superseded set
 - [Testing strategy](../architecture/testing-strategy.md)
 - [Decision register](../architecture/decision-register.md)
 
+## Archived consolidation records
+
+Historical consolidation records from 2026-12-30 are preserved under `consolidation-2026-12-30/` for traceability only. They are non-normative; the authoritative documentation map is [README.md §10](../../README.md#10-documentation-authority).
+
+- [documentation-inventory.md](consolidation-2026-12-30/documentation-inventory.md) — Phase 1 pre-consolidation inventory snapshot.
+- [documentation-audit-report.md](consolidation-2026-12-30/documentation-audit-report.md) — historical audit evidence; formerly held a duplicate authority map.
+- [documentation-consolidation-plan.md](consolidation-2026-12-30/documentation-consolidation-plan.md) — historical disposition plan and execution record.
+- [documentation-change-log.md](consolidation-2026-12-30/documentation-change-log.md) — historical branch-specific change log.
+- [documentation-validation-report.md](consolidation-2026-12-30/documentation-validation-report.md) — historical point-in-time validation snapshot (not a current gate).
+
 ## Archived architecture proposals
 
 - `architecture/Data-base-final-fatemeh/` — Phase 08 16-table proposal, dictionary, ERD, and rules.

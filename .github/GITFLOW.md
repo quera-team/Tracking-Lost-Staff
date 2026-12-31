@@ -140,10 +140,10 @@ Create a Pull Request with:
 
 **6. Review and merge**
 
-- Ensure CI/CD checks pass.
-- Review code changes.
+- Ensure required CI/CD checks pass.
+- Obtain approval from an independent human reviewer other than the PR author.
 - Resolve all requested changes.
-- Merge the Pull Request into `develop`.
+- Merge the Pull Request into `develop` only after independent human approval and required checks pass.
 
 **7. Delete the feature branch**
 
@@ -199,7 +199,7 @@ git checkout -b release/v1.2.0
 
 Create a Pull Request targeting `main`.
 
-After approval and successful CI/CD checks, merge it.
+After approval by an independent human reviewer other than the PR author and successful required CI/CD checks, merge it.
 
 **4. Create a release tag**
 
@@ -212,7 +212,7 @@ git push origin v1.2.0
 
 **5. Merge back into develop**
 
-Merge the release branch into `develop` to ensure release changes are preserved.
+Create a Pull Request from the release branch targeting `develop`. After approval by an independent human reviewer other than the PR author and successful required CI/CD checks, merge it to ensure release changes are preserved.
 
 **6. Delete the release branch**
 
@@ -270,9 +270,10 @@ Every Pull Request MUST:
 - Reference the related issue (if applicable).
 - Explain what changed and why.
 - Include testing information.
-- Pass all automated tests.
-- Pass linting and formatting checks.
-- Receive at least one review before merging (if the project has multiple maintainers).
+- Pass all automated tests, linting, formatting, and required CI/CD checks.
+- Receive approval from an independent human reviewer other than the PR author before merging.
+- Not be approved or merged by the PR author; authors cannot approve or merge their own PRs.
+- Treat AI-agent review comments as advisory; AI-agent reviews cannot replace human approval.
 
 ### Pull Request Title Examples
 
@@ -294,8 +295,8 @@ Preferred merge strategy:
 
 ## 9. General Git Rules
 
-1. Never commit directly to `main`.
-2. Never commit directly to `develop` unless explicitly authorized.
+1. Never commit or push directly to `main` or `develop`.
+2. All changes must enter `main` and `develop` through Pull Requests; never bypass review through informal authorization.
 3. Always pull the latest base branch before creating a new branch.
 4. Keep branches focused on a single task.
 5. Do not push unfinished or untested code to shared branches.
@@ -314,8 +315,8 @@ Recommended GitHub branch protection rules:
 ### main
 
 - Require Pull Request before merging.
-- Require at least one approval.
-- Require CI/CD checks to pass.
+- Require approval from an independent human reviewer other than the PR author.
+- Require required CI/CD checks to pass.
 - Restrict direct pushes.
 - Disable force pushes.
 - Disable branch deletion.
@@ -323,7 +324,9 @@ Recommended GitHub branch protection rules:
 ### develop
 
 - Require Pull Request before merging.
-- Require CI/CD checks to pass.
+- Require approval from an independent human reviewer other than the PR author.
+- Require required CI/CD checks to pass.
+- Restrict direct pushes.
 - Disable force pushes.
 
 ---

@@ -179,8 +179,9 @@ This register records the current proposal, the recommended direction, and unres
 
 - **Priority:** P0
 - **Status:** PROPOSED
-- **Finding:** The API proposal suggests at least 24 hours, but retention is not finalized. Delivery needs durable duplicate protection beyond short-lived cache retention.
-- **Recommendation:** Define a general retention window (initial proposal: at least 24 hours) and a durable unique delivery command or receipt reference. Reauthorize access before replaying stored responses; never replay sensitive full resources solely because a key matches.
+- **Finding:** The API proposal suggests at least 24 hours, but retention is not finalized. `api-contracts.md` §4 leaves retention duration open in D-016, while `idempotency_records.expires_at` is a provisional column whose population and cleanup depend on this decision. Delivery needs durable duplicate protection beyond short-lived cache retention.
+- **Question:** What retention window and replay policy apply to idempotency records?
+- **Recommendation:** Define a general retention window as a proposal (initial proposal: at least 24 hours; the API contract does not currently specify a retention period) and a durable unique delivery command or receipt reference. Reauthorize access before replaying stored responses; never replay sensitive full resources solely because a key matches.
 - **Alternatives:** Fixed TTL for all commands; operation-specific TTL; permanent business-level uniqueness for terminal actions.
 - **Impacted documents:** `api-contracts.md`, `database-design.md`, `business-rules.md`, `security-requirements.md`, `product-requirements.md`.
 - **Approval:** Pending PM decision.
@@ -224,6 +225,7 @@ This register records the current proposal, the recommended direction, and unres
 - **Alternatives:** Keep all documents active with status banners; delete historical proposals immediately; create a separate documentation portal.
 - **Impacted documents:** `README.md`, `AGENTS.md`, all `docs/architecture/` documents, `docs/reviews/`, `docs/development/`.
 - **Approval:** Approved by the repository user's explicit documentation consolidation request on 2026-12-30.
+- **Amendment (2026-12-31):** The Project Manager approved moving the single authoritative documentation authority map to `README.md` §10. `documentation-audit-report.md` and the other 2026-12-30 consolidation records were moved to `docs/archive/consolidation-2026-12-30/` as historical evidence; the audit report now links to `README.md` §10 instead of maintaining a competing authority map, and the AI-agent policy directs agents to `README.md` §10. The original 2026-12-30 decision and approval above are preserved unchanged; this amendment changes only the authority-map location and the placement of the consolidation meta-records.
 
 ### D-021 — Canonical database schema baseline
 
@@ -260,7 +262,8 @@ This register records the current proposal, the recommended direction, and unres
 - **Priority:** P1
 - **Status:** PROPOSED
 - **Finding:** `.github/CODEOWNERS` contains only commented examples; no document ownership or review cadence is active.
-- **Recommendation:** Assign real GitHub owners for `docs/architecture/`, `docs/development/`, `docs/reviews/`, `.github/`, backend, and frontend; require canonical-document updates when a shared contract changes; maintain `documentation-change-log.md`.
+- **Question:** How are documentation ownership and maintenance assigned?
+- **Recommendation:** Assign real GitHub owners for `docs/architecture/`, `docs/development/`, `docs/reviews/`, `.github/`, backend, and frontend; require canonical-document updates when a shared contract changes; use Git history, PR records, and the decision register for change traceability rather than maintaining a separate per-file change log.
 - **Alternatives:** Keep ownership informal; assign a single documentation owner; defer until team usernames are available.
 - **Impacted documents:** `.github/CODEOWNERS`, `AGENTS.md`, `docs/development/ai-agent-policy.md`, `docs/development/multi-agent-workflow.md`.
 - **Approval:** Pending PM and repository-admin confirmation.
@@ -306,6 +309,7 @@ These are requirements, not optional product preferences:
 | Decision | Status | Approved by | Date | Notes |
 |---|---|---|---|---|
 | D-020 | APPROVED | Repository user | 2026-12-30 | Explicit request to remove redundant documentation and establish canonical authority. |
+| D-020 amendment | APPROVED | Project Manager | 2026-12-31 | Single authority map moved to `README.md` §10; 2026-12-30 consolidation records archived as historical evidence. Original D-020 approval preserved. |
 | D-023 | APPROVED | Repository user | 2026-12-30 | Explicit request to consolidate canonical documentation. |
 | D-001 to D-019, D-021, D-022, D-024, D-025 | Pending or open | — | — | Draft register created from repository proposals and completed reviews. |
 | D-026 | OPEN | — | — | Added during consolidation to record the match requirement gap. |

@@ -2,15 +2,14 @@
 
 ## 1. Team model
 
-Six developers work in three feature teams. Each developer directs one primary Codex session.
+The team consists of five developers and one Project Manager. Each developer directs one primary Codex session.
 
-| Team | Developers | Feature ownership |
-|---|---|---|
-| Team A | Dev 1 and Dev 2 | Authentication, trips, passenger workflow |
-| Team B | Dev 3 and Dev 4 | Cases, chat, AI, support |
-| Team C | Dev 5 and Dev 6 | Driver reports, found items, matching, reservations, delivery |
+| Role | Responsibilities |
+|---|---|
+| Project Manager | Prioritizes work, approves requirements and acceptance criteria, coordinates shared architecture and API/database contracts, resolves cross-module conflicts, and coordinates integration and release readiness. |
+| Developer (five developers) | Works on individually assigned issues, has one accountable developer per issue, uses isolated branches/worktrees, coordinates shared resources before changing them, and submits PRs for human review. |
 
-Both members of a pair may work across frontend and backend. Split work by issue and file/module scope, not by technology layer.
+The Project Manager assigns one accountable developer per issue. Developers may work across frontend and backend. Split work by issue and file/module scope, not by technology layer.
 
 ## 2. Work intake
 
@@ -18,7 +17,7 @@ Every task starts as a GitHub Issue containing:
 - User/business problem.
 - Scope and out-of-scope items.
 - Acceptance criteria.
-- Team and accountable developer.
+- Accountable developer, assigned by the Project Manager.
 - Priority and target date.
 - Dependencies.
 - API/database impact.
@@ -103,27 +102,28 @@ The PR must:
 - List database/API changes.
 - Include test commands and actual results.
 - State AI-agent assistance where relevant.
-- Have at least one human review.
+- Have at least one human review by a reviewer other than the assigned developer.
 - Pass required CI checks.
 
-Only an authorized human reviewer/maintainer merges the PR.
+The assigned developer must not approve or merge their own PR. Only an authorized human reviewer/maintainer merges the PR.
 
 ## 7. Integration cadence
+
+The Project Manager coordinates integration and release readiness.
 
 - Integrate small PRs into `develop` daily.
 - Rebase/update feature branches from `develop` before final review when required.
 - Do not combine unrelated features into one PR.
 - Coordinate shared model/schema changes before implementation.
-- Coordinate Alembic migrations through one migration steward.
+- Coordinate Alembic migrations through one migration steward designated by the Project Manager.
 - Run the integrated application after merging cross-module changes.
 
 ## 8. Project Manager dashboard
 
 Track these fields in GitHub Projects:
 - Status: Backlog, Ready, In Progress, In Review, Testing, Done.
-- Team: A, B, C.
+- Accountable developer / assignee.
 - Priority: Critical, High, Medium, Low.
-- Assignee.
 - Target date.
 - Estimate.
 - Blocking issue/dependency.
