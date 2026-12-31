@@ -9,15 +9,138 @@
 
 This register records the current proposal, the recommended direction, and unresolved product choices. A recommendation is not an approved decision.
 
+## Decision authority and governance
+
+**Confirmed authority:** The Project Manager currently also serves as Project Owner; the two roles are held by the same person. The Project Owner has final authority to approve or reject architecture decisions. The Project Manager coordinates decisions and maintains this register. This authority model applies prospectively and does not rewrite historical approval attribution or dates in this register.
+
+### Governance roles
+
+| Role | Responsibilities | Limits | Current assignment |
+|---|---|---|---|
+| **Project Owner** | Final authority to approve or reject architecture decisions; decides scope and priority trade-offs; accepts residual project and business risks. | May delegate final decision authority only through a dated, scoped delegation recorded in this register. Delegation may not be implied. Risk acceptance does not waive mandatory security or privacy requirements and does not override applicable legal or regulatory obligations. | Project Manager (the same person currently holds both roles). |
+| **Project Manager** | Coordinates the decision process; maintains register metadata; ensures proposals contain alternatives, impact analysis, dependencies, acceptance criteria, and evidence; schedules reviewers; records decisions and approval evidence; tracks affected implementation issues; may propose product and business decisions. | The Project Manager role does not by itself approve a decision. Approval must be an explicit Project Owner action recorded in the register. A recommendation is not approval. | The same person currently serving as Project Owner. |
+| **Technical Authority** | Provides technical architecture recommendations and reviews; checks consistency with ADRs, canonical API and database contracts, migration paths, concurrency, and testability; may be accountable owner for technical decisions. | Does not replace product and business authority or final Project Owner approval. Must record technical risks and dissent. | UNKNOWN |
+| **Security Reviewer** | Reviews decisions affecting authentication, authorization, personal data, AI boundaries, retention, replay, or security-sensitive access; records findings, required mitigations, and blockers. | Review is advisory to the final approver only where no mandatory security or privacy requirement is at issue. Mandatory security and privacy requirements cannot be waived by Project Owner risk acceptance, and legal or regulatory obligations cannot be overridden. Findings, mitigations, and blockers must be recorded. | UNKNOWN |
+| **Domain Owner** | Owns domain-specific technical analysis for an assigned module boundary: impact assessment, data and API details, feasibility, implementation implications, and domain tests. | Authority is limited to the assigned domain. Cross-module conflicts escalate to the Project Manager and Technical Authority. | UNKNOWN |
+| **Independent Reviewer** | Independently checks that a decision proposal is complete, evidence-based, internally consistent, considers alternatives and trade-offs, records dependencies, and complies with the decision process. | Must not be the accountable owner, proposal author, or final approver for the same decision. Does not replace technical, security, or domain review, and cannot be the sole reviewer for a decision requiring Security Reviewer participation. | UNKNOWN |
+
+**Unassigned roles:** Technical Authority, Security Reviewer, Domain Owners, and decision-level Independent Reviewer remain `UNKNOWN` until explicitly assigned. `UNKNOWN` means no documented assignment and never implies authority. Other participants referenced by individual decisions, such as repository-admin confirmation and operations decisions, also remain `UNKNOWN` unless explicitly assigned.
+
+### Governance rules
+
+1. Each decision must have one accountable owner. If no owner is assigned, record `UNKNOWN`; do not infer ownership from another role.
+2. Required technical, product, security, operations, and independent reviews must be recorded as required, completed, not required, or unknown. Use `Not required` only after assessing a reviewer category as not applicable, and use `UNKNOWN` when that assessment has not been established. Waivers of non-mandatory process requirements require a recorded reason and Project Owner approval; mandatory security and privacy requirements are not waivable.
+3. The Project Owner may delegate final authority only through a dated written entry in this register that names the delegate, decision IDs or scope, and delegation duration. No delegation beyond the confirmed combination of Project Manager and Project Owner is currently recorded.
+4. The Project Owner may approve a decision while also serving as Project Manager. Approval must still be explicit and supported by the required evidence; the Project Manager role alone does not approve a decision.
+5. The Independent Reviewer must be distinct from the accountable owner, proposal author, and final approver.
+6. Project Owner risk acceptance applies only to residual project and business risks. It does not waive mandatory security or privacy requirements and does not override applicable legal or regulatory obligations. Each acceptance must document the risk, its impact, the mitigation, and the acceptance date.
+7. If a required Security Reviewer identifies a blocker, the decision record must show resolution. Project Owner risk acceptance may be recorded only for residual project and business risk and cannot waive mandatory security or privacy requirements or override legal or regulatory obligations.
+8. Implementation must not rely on a recommendation before the decision status is `APPROVED`.
+
+### Decision entry structure
+
+The following fields are required for new and updated decisions. The existing 26 entries retain their existing content; fields not present in an existing entry are `UNKNOWN` and must not be inferred until populated through a separate register-maintenance change.
+
+Metadata values have distinct meanings:
+
+- `UNKNOWN`: information has not been established.
+- `None identified`: analysis has established no dependency or blocker.
+- `Not required`: a reviewer category has been assessed and is not applicable.
+
+| Field | Required | Purpose and content |
+|---|---|---|
+| **Accountable owner** | Yes | One role, person, or team responsible for preparing and maintaining the decision proposal; `UNKNOWN` if not assigned. |
+| **Approval authority** | Yes | Project Owner or a delegate with a dated, scoped delegation recorded in this register. |
+| **Required reviewers** | Yes | Technical, product, security, operations, and independent reviewers as applicable, with review status; use `Not required` when a category has been assessed as not applicable and `UNKNOWN` when the assessment has not been established. |
+| **Dependencies** | Yes | Decision IDs and relationship such as `blocks`, `depends-on`, or `related`; use `None identified` when analysis establishes no dependency and `UNKNOWN` when not established. |
+| **Acceptance criteria** | Yes | Observable criteria, required tests or evidence, and canonical documents that must be updated; `UNKNOWN` until defined. |
+| **Decision rationale** | Required for `APPROVED` and `REJECTED`; documented for proposals | Problem, chosen option, alternatives and trade-offs, and why alternatives were not chosen. Existing `Finding`, `Recommendation`, and `Alternatives` content may inform but does not automatically replace this field. |
+| **Approval evidence** | Required for `APPROVED` | Link or reference to the approval artifact, approver role, and scope. |
+| **Approval date** | Required for `APPROVED` | ISO date (`YYYY-MM-DD`); amendments require their own date and must preserve the original date. |
+| **Affected implementation issues** | Yes | Roadmap identifiers such as `I4` or `I7` and GitHub issue numbers; `UNKNOWN` if not mapped. |
+| **Open blockers** | Required when blocked or when a blocker is known | Named blocker, dependency, missing evidence, responsible role, and next action; use `None identified` when analysis establishes no blocker and `UNKNOWN` when not established. |
+
+Existing fields—`Priority`, `Status`, `Finding`, `Question`, `Recommendation`, `Alternatives`, `Impacted documents`, and `Approval`—remain part of the entry structure.
+
+Proposed entry template:
+
+```markdown
+### D-xxx — Decision title
+
+- **Priority:** P0 | P1 | P2
+- **Status:** OPEN | PROPOSED | BLOCKED | APPROVED | REJECTED
+- **Accountable owner:** <role/person/team or UNKNOWN>
+- **Approval authority:** Project Owner | <recorded delegate and scope>
+- **Required reviewers:** <technical, product, security, operations, independent; status; use Not required when assessed as not applicable, UNKNOWN when not established>
+- **Dependencies:** <decision IDs and relationship; None identified if analysis establishes none; UNKNOWN if not established>
+- **Finding:** ...
+- **Question:** ...
+- **Recommendation:** ...
+- **Alternatives:** ...
+- **Decision rationale:** ... (mandatory for APPROVED and REJECTED)
+- **Impacted documents:** ...
+- **Acceptance criteria:** ... (UNKNOWN until defined)
+- **Affected implementation issues:** ... (UNKNOWN if not mapped)
+- **Open blockers:** ... (None identified if analysis establishes none; UNKNOWN if not established)
+- **Approval:** ...
+- **Approval evidence:** ... (mandatory for APPROVED)
+- **Approval date:** ... (mandatory for APPROVED; YYYY-MM-DD)
+- **Amendments:** ... (preserve original approval record and date)
+```
+
 ## Status definitions
 
-- `OPEN`: no decision has been made.
-- `PROPOSED`: a recommended option is recorded but not approved.
-- `APPROVED`: the project owner explicitly approved the decision.
-- `BLOCKED`: cannot be decided until a dependency is resolved.
-- `REJECTED`: the proposed option was rejected.
+### Recommendation and proposal terms
+
+- **Working recommendation:** a preliminary recommendation documented for discussion in an `OPEN` entry. It has not been formally submitted for approval and is neither a pending proposal nor an approved decision.
+- **Formally submitted proposal:** a recommendation recorded in a `PROPOSED` entry with the required proposal content and metadata, submitted for review and decision. It is not approved and does not authorize implementation.
+- **Approved decision:** an entry whose status is `APPROVED` and whose Project Owner or documented delegate approval evidence and date are recorded. Only an approved decision is binding.
+
+### Status values
+
+- `OPEN`: the question is recorded, but no formally submitted proposal has been accepted into the entry. An `OPEN` entry may contain a working recommendation; that recommendation is not a formally submitted proposal and is not approved.
+- `PROPOSED`: a formally submitted proposal is recorded but not approved. A proposal is not authority to implement.
+- `BLOCKED`: the decision cannot proceed until a named dependency, evidence gap, conflict, or required input is resolved. `BLOCKED` is neither approval nor rejection.
+- `APPROVED`: the Project Owner, or a documented delegate, explicitly approved the decision with the required evidence. Only `APPROVED` is binding.
+- `REJECTED`: the Project Owner, or a documented delegate, explicitly rejected the proposal. Rationale, date, and evidence must be recorded; rejected proposals remain in the register for traceability.
+
+A working recommendation or formally submitted proposal is never approval. Only an entry whose status is `APPROVED` and whose approval evidence and date are recorded is an approved decision. Do not interpret `OPEN`, `PROPOSED`, or `BLOCKED` entries, or recommendations within them, as approved.
+
+### Status-consistency follow-up
+
+The following ten `OPEN` entries currently contain existing recommendations, which are treated as working recommendations only: D-001, D-005, D-007, D-010, D-014, D-015, D-018, D-019, D-025, and D-026. They have not been formally submitted for approval. Their statuses remain unchanged by this governance adoption, and they require a separate status-consistency review. A separate approved register change must either formally submit them as `PROPOSED` or explicitly define why a working recommendation may remain under `OPEN`. Until then, their working recommendations are not proposals pending approval and are not approved decisions.
+
+## Decision review and approval workflow
+
+### Proposal and architecture decision review
+
+Any contributor may raise a decision question or working recommendation with the Project Manager or the accountable owner. The Project Manager records the proposal and ensures an accountable owner is identified. A recommendation becomes a formally submitted proposal only when the register entry is moved to `PROPOSED` through register maintenance; working recommendations in `OPEN` entries are not formally submitted. Architecture decision review checks proposal completeness, alternatives and trade-offs, dependencies, impacted canonical documents, acceptance criteria, and consistency with the ADRs. The accountable owner prepares the proposal; the Technical Authority, Domain Owners, and Independent Reviewer participate as required.
+
+### Technical and security review
+
+Technical and security review is a distinct specialist review:
+
+- Technical Authority and Domain Owners review architecture, API, database schema, concurrency, persistence, migration, and integration impacts.
+- Security Reviewer reviews authentication, authorization, privacy, personal data, AI boundaries, retention, replay, delivery access, and security-sensitive operations.
+- Required review findings, mitigations, blockers, and any Project Owner risk acceptance must be recorded in the decision entry. Risk acceptance applies only to residual project and business risks, does not waive mandatory security or privacy requirements, does not override applicable legal or regulatory obligations, and must document the risk, its impact, the mitigation, and the acceptance date.
+
+Unassigned reviewer roles are recorded as `UNKNOWN`, and a reviewer category assessed as not applicable is recorded as `Not required`. A decision cannot claim that required technical or security review is complete unless the review is documented.
+
+### Approval, rejection, and amendment
+
+- The Project Owner approves or rejects a decision. Approval requires the decision rationale, impacted documents, dependencies, acceptance criteria, required review evidence, approval evidence, approval date, and affected implementation issues. Residual project and business risks must be explicitly accepted or resolved. Project Owner risk acceptance must document the risk, impact, mitigation, and acceptance date and cannot waive mandatory security or privacy requirements or override applicable legal or regulatory obligations.
+- A rejected proposal records the rejected recommendation, rationale, rejecting authority, date, evidence, and whether the question is closed, deferred, or superseded. It remains in the register.
+- An approved decision must not be overwritten. Changes require a dated amendment or successor decision that references the original decision, records the changed scope and reason, completes required reviews, and obtains Project Owner approval while preserving the original approval record and date. Material reversals require a superseding decision.
+
+### Independent human Pull Request review and AI review
+
+Independent human Pull Request review, as required by `.github/GITFLOW.md` §4 and §8, is separate from architecture decision review and technical or security review. A decision approval does not waive the Pull Request requirement, and Pull Request approval does not approve a decision. The Pull Request reviewer must be an independent human other than the Pull Request author; authors cannot approve or merge their own Pull Requests.
+
+AI-agent review is advisory only. It cannot replace architecture decision review, technical or security review, independent human Pull Request review, or final Project Owner approval.
 
 ## Decisions
+
+Legacy-entry note: the entries below predate the decision-entry structure above. Their existing content is preserved. Metadata fields not present in an entry are `UNKNOWN` and must not be inferred; populate them only through a separate approved register-maintenance change.
 
 ### D-001 — Trip association on case creation
 

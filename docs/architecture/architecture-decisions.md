@@ -85,3 +85,12 @@ Dependency order: identity/auth and shared primitives unblock all modules. Case 
 ## Decision governance
 
 All unresolved choices are recorded in [decision-register.md](decision-register.md). A recommendation in the register is not approved until its status is `APPROVED`. Do not create a second unresolved-questions list in this document.
+
+The Project Manager currently also serves as Project Owner; the two roles are held by the same person. The Project Owner has final authority to approve or reject architecture decisions, while the Project Manager coordinates decisions and maintains the decision register. Delegation of final decision authority is valid only when dated, scoped, and recorded in [decision-register.md](decision-register.md#decision-authority-and-governance). The canonical governance role definitions, decision-entry fields, status definitions, and approval workflow are in [decision-register.md](decision-register.md#decision-authority-and-governance). Technical Authority, Security Reviewer, Domain Owners, and the decision-level Independent Reviewer remain `UNKNOWN` until explicitly assigned.
+
+### Review separation
+
+- **Architecture decision review:** examines proposal completeness, alternatives and trade-offs, dependencies, impacted canonical documents, acceptance criteria, and consistency with the ADRs.
+- **Technical and security review:** Technical Authority and Domain Owners review technical architecture, API, database, concurrency, persistence, migration, and integration impacts; Security Reviewer reviews authentication, authorization, privacy, personal data, AI boundaries, retention, replay, delivery access, and security-sensitive operations. Project Owner risk acceptance applies only to residual project and business risks and cannot waive mandatory security or privacy requirements or override legal or regulatory obligations.
+- **Independent human Pull Request review:** required for repository changes by `.github/GITFLOW.md` §4 and §8. It is separate from architecture decision review and decision approval; an approving decision or PR review does not substitute for the other. The reviewer must be an independent human other than the PR author, and authors cannot approve or merge their own PRs.
+- **AI review:** advisory only and cannot replace architecture decision review, technical or security review, independent human Pull Request review, or final Project Owner approval.

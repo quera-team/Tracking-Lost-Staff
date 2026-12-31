@@ -135,6 +135,8 @@ The scenario behavior and acceptance conditions are defined in [product-requirem
 
 Architecture decision records are maintained in [architecture-decisions.md](docs/architecture/architecture-decisions.md). Unresolved product and architecture choices are tracked in [decision-register.md](docs/architecture/decision-register.md). Do not treat a proposed decision as approved until its register entry is marked `APPROVED`.
 
+Decision authority, governance roles, register fields, status definitions, and the approval workflow are defined in [decision-register.md § Decision authority and governance](docs/architecture/decision-register.md#decision-authority-and-governance). The Project Manager currently also serves as Project Owner; the Project Owner has final authority to approve or reject architecture decisions, while the Project Manager coordinates decisions and maintains the register. Technical Authority, Security Reviewer, Domain Owners, and the decision-level Independent Reviewer remain `UNKNOWN` until explicitly assigned. Architecture decision review, technical and security review, and independent human Pull Request review are separate requirements; AI review is advisory.
+
 ## 8. Non-Functional Requirements
 
 The consolidated non-functional requirements are in [product-requirements.md](docs/architecture/product-requirements.md#6-non-functional-requirements). Security requirements are in [security-requirements.md](docs/architecture/security-requirements.md), and test gates are in [testing-strategy.md](docs/architecture/testing-strategy.md).
@@ -157,7 +159,7 @@ Each subject has one authoritative document:
 | Architecture decisions | [architecture-decisions.md](docs/architecture/architecture-decisions.md) |
 | Security requirements | [security-requirements.md](docs/architecture/security-requirements.md) |
 | Testing strategy | [testing-strategy.md](docs/architecture/testing-strategy.md) |
-| Decision management | [decision-register.md](docs/architecture/decision-register.md) |
+| Decision management and governance | [decision-register.md](docs/architecture/decision-register.md) (decision authority, governance roles, status definitions, register fields, and approval workflow) |
 | Development workflow | [.github/GITFLOW.md](.github/GITFLOW.md), [ai-agent-policy.md](docs/development/ai-agent-policy.md), [coding-standards.md](docs/development/coding-standards.md), [multi-agent-workflow.md](docs/development/multi-agent-workflow.md) |
 | Review evidence | [docs/reviews/](docs/reviews/) |
 | Historical proposals and consolidation records | [docs/archive/](docs/archive/) (traceability only; non-normative) |
