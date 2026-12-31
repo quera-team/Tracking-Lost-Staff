@@ -1,4 +1,4 @@
-> **Archived historical record (2026-12-30):** This consolidation audit is retained as historical audit evidence only and is non-normative. It no longer maintains a documentation authority map; see [README.md §10](../../../README.md#10-documentation-authority) for the single authoritative map. Active specifications live in [docs/architecture/](../../architecture/).
+> **Archived historical record (2026-12-30):** This consolidation audit is retained as historical audit evidence only and is non-normative. Its original authority-map table is restored below for historical traceability only; see [README.md §10](../../../README.md#10-documentation-authority) for the single current authoritative map. Active specifications live in [docs/architecture/](../../architecture/).
 
 # Documentation Audit Report
 
@@ -25,9 +25,27 @@ The consolidation establishes one authoritative document per subject, moves revi
 
 The complete pre-consolidation inventory is in [documentation-inventory.md](documentation-inventory.md). The inventory is a Phase 1 snapshot and intentionally records the pre-consolidation paths.
 
-## 3. Documentation authority map
+## 3. Documentation authority map (historical)
 
-The single authoritative documentation authority map is maintained in [README.md §10](../../../README.md#10-documentation-authority). This historical audit report no longer maintains a competing authority map. Active specifications live in [docs/architecture/](../../architecture/).
+> **Historical table:** The authority-map table below is restored from the original 2026-12-30 audit report for traceability only. It is not the current authority map. The current authoritative documentation map is maintained in [README.md §10](../../../README.md#10-documentation-authority) under approved decision D-020.
+
+Each subject has exactly one authoritative document. Other documents must link to these documents rather than redefining the same rules.
+
+| Subject | Authoritative document | Consumers |
+|---|---|---|
+| Product requirements | [product-requirements.md](../../architecture/product-requirements.md) | README, business rules, API contracts, testing strategy |
+| Business rules | [business-rules.md](../../architecture/business-rules.md) | Domain model, database design, API contracts, security requirements, testing strategy |
+| Domain model | [domain-model.md](../../architecture/domain-model.md) | Database design, API contracts, business rules |
+| Database design | [database-design.md](../../architecture/database-design.md) | Domain model, API contracts, business rules, testing strategy |
+| API contracts | [api-contracts.md](../../architecture/api-contracts.md) | Frontend instructions, security requirements, testing strategy |
+| Architecture decisions | [architecture-decisions.md](../../architecture/architecture-decisions.md) | README, development guidelines |
+| Security requirements | [security-requirements.md](../../architecture/security-requirements.md) | API contracts, business rules, testing strategy, AGENTS files |
+| Testing strategy | [testing-strategy.md](../../architecture/testing-strategy.md) | Development guidelines, PR template, CI planning |
+| Decision management | [decision-register.md](../../architecture/decision-register.md) | All architecture and product documents |
+| Development workflow | `.github/GITFLOW.md`, `docs/development/ai-agent-policy.md`, `docs/development/coding-standards.md`, `docs/development/multi-agent-workflow.md` | AGENTS files, PR template, prompts |
+| Review evidence | [`docs/reviews/`](../../reviews/) | Decision register and audit trail |
+| Historical proposals | [`docs/archive/`](../) | Traceability only |
+| Repository entry point | [README.md](../../../README.md) | Links and high-level overview only |
 
 ## 4. Documentation ownership and dependency matrix
 

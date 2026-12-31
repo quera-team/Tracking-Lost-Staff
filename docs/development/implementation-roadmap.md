@@ -18,7 +18,10 @@ Maintain `docs/architecture/security-requirements.md` and map each security inva
 Maintain `docs/architecture/product-requirements.md`, `database-design.md`, `domain-model.md`, `business-rules.md`, `api-contracts.md`, `architecture-decisions.md`, `security-requirements.md`, and `testing-strategy.md`. The legacy schema is archived under `docs/archive/architecture/`; do not maintain two competing schema sources.
 
 ### A0.4 — Architecture approval
-Complete [documentation-validation-report.md](../archive/consolidation-2026-12-30/documentation-validation-report.md) and update `decision-register.md`. Close Issue #15 only when all P0 decisions are resolved or explicitly accepted as blockers and all canonical documents agree.
+
+Use the archived [documentation-validation-report.md](../archive/consolidation-2026-12-30/documentation-validation-report.md) as historical consolidation evidence only; it does not constitute current architecture approval.
+
+Complete the current architecture review, update `decision-register.md`, and close Issue #15 only when all P0 decisions are resolved or explicitly accepted as blockers and all canonical documents agree.
 
 ## Phase 1 — Repository and backend foundation
 
