@@ -49,7 +49,7 @@ Found-item availability is derived from reservations and item eligibility. A res
 
 ### 3.1 Overview
 
-The backend is a modular monolith: one FastAPI application, one PostgreSQL database, and business modules separated by service and persistence boundaries. Module ownership and shared-interface rules are defined in [architecture-decisions.md](docs/architecture/architecture-decisions.md#adr-010-proposed-module-ownership-and-integration).
+The backend is a modular monolith: one FastAPI application, one PostgreSQL database, and business modules separated by service and persistence boundaries. Module ownership and shared-interface rules are defined in [architecture-decisions.md](docs/architecture/architecture-decisions.md#adr-010-team-model-and-module-ownership).
 
 ### 3.2 Backend Architecture
 
@@ -61,7 +61,7 @@ The frontend uses feature-oriented React and TypeScript modules. API calls belon
 
 ### 3.4 Team Responsibilities
 
-Team ownership and integration boundaries are defined in [multi-agent-workflow.md](docs/development/multi-agent-workflow.md) and [architecture-decisions.md](docs/architecture/architecture-decisions.md#adr-010-proposed-module-ownership-and-integration).
+Team ownership and integration boundaries are defined in [multi-agent-workflow.md](docs/development/multi-agent-workflow.md) and [architecture-decisions.md](docs/architecture/architecture-decisions.md#adr-010-team-model-and-module-ownership).
 
 ## 4. Process View
 
@@ -158,10 +158,9 @@ Each subject has one authoritative document:
 | Security requirements | [security-requirements.md](docs/architecture/security-requirements.md) |
 | Testing strategy | [testing-strategy.md](docs/architecture/testing-strategy.md) |
 | Decision management | [decision-register.md](docs/architecture/decision-register.md) |
-| Documentation audit | [documentation-audit-report.md](docs/architecture/documentation-audit-report.md) |
 | Development workflow | [.github/GITFLOW.md](.github/GITFLOW.md), [ai-agent-policy.md](docs/development/ai-agent-policy.md), [coding-standards.md](docs/development/coding-standards.md), [multi-agent-workflow.md](docs/development/multi-agent-workflow.md) |
 | Review evidence | [docs/reviews/](docs/reviews/) |
-| Historical proposals | [docs/archive/](docs/archive/) |
+| Historical proposals and consolidation records | [docs/archive/](docs/archive/) (traceability only; non-normative) |
 
 ## 11. Status and Open Decisions
 

@@ -6,12 +6,11 @@ Describe what this PR changes and why.
 
 Closes #
 
-## Team and ownership
+## Ownership and review
 
-- Team: [A / B / C / Cross-team]
-- Responsible developer:
+- Accountable developer:
 - Codex used: [Yes / No]
-- Human reviewer:
+- Human reviewer (must not be the assigned developer):
 
 ## Scope
 

@@ -1,3 +1,5 @@
+> **Archived historical record (2026-12-30):** This validation report is a point-in-time snapshot for branch `docs/architecture-consolidation`; it is not a current validation gate and its historical PASS results are non-normative. Active specifications live in [docs/architecture/](../../architecture/); the documentation authority map is [README.md §10](../../../README.md#10-documentation-authority).
+
 # Documentation Validation Report
 
 **Project:** Lost & Found Tracking System

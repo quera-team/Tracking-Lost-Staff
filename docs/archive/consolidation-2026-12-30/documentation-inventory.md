@@ -1,3 +1,5 @@
+> **Archived historical record (2026-12-30):** This Phase 1 inventory is retained for traceability only and is non-normative. Active specifications live in [docs/architecture/](../../architecture/); the documentation authority map is [README.md §10](../../../README.md#10-documentation-authority).
+
 # Documentation Inventory
 
 **Project:** Lost & Found Tracking System

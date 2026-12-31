@@ -27,15 +27,11 @@ body:
         - [ ] ...
     validations:
       required: true
-  - type: dropdown
-    id: team
+  - type: input
+    id: accountable_developer
     attributes:
-      label: Responsible team
-      options:
-        - Team A — Authentication and Passenger
-        - Team B — Cases, Chat, AI and Support
-        - Team C — Lost & Found and Reservations
-        - Cross-team
+      label: Accountable developer
+      description: Name or GitHub username of the single developer accountable for this issue, assigned by the Project Manager.
     validations:
       required: true
   - type: dropdown
@@ -49,11 +45,18 @@ body:
         - Low
     validations:
       required: true
+  - type: input
+    id: target_date
+    attributes:
+      label: Target date
+      description: Target completion date assigned by the Project Manager.
+    validations:
+      required: true
   - type: textarea
     id: dependencies
     attributes:
       label: Dependencies and blockers
-      description: List prerequisite issues, shared contracts, or other teams.
+      description: List prerequisite issues, shared contracts, or other modules.
   - type: textarea
     id: canonical_documents
     attributes:

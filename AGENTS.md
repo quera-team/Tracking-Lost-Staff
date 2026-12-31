@@ -5,9 +5,10 @@ Lost & Found Tracking System.
 
 ## Architecture and documentation authority
 - Follow the 4+1 architecture and the modular monolith decisions in `docs/architecture/architecture-decisions.md`.
+- Use the documentation authority map in [README.md §10](README.md#10-documentation-authority).
 - Read `docs/architecture/product-requirements.md`, `business-rules.md`, `domain-model.md`, `database-design.md`, `api-contracts.md`, `security-requirements.md`, and `testing-strategy.md` before implementation.
 - Treat `docs/architecture/decision-register.md` as the only source for unresolved decisions. Do not treat a proposed decision as approved.
-- Read `docs/development/ai-agent-policy.md` before using Codex on a task.
+- Read `docs/development/ai-agent-policy.md` before using Codex on a task and `docs/development/multi-agent-workflow.md` for team ownership and workflow.
 - Read `docs/development/coding-standards.md` before changing application code.
 - Treat approved API contracts and architecture decisions as shared interfaces.
 - Update the canonical document when a shared contract changes; do not create a second specification for the same subject.
