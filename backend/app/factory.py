@@ -13,6 +13,7 @@ from app.core.errors import register_exception_handlers
 from app.modules.auth.rate_limit import InMemoryRateLimiter, RateLimiter
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.security import PasswordService, TokenService
+from app.modules.cases.router import router as case_router
 
 
 def create_app(
@@ -67,4 +68,5 @@ def create_app(
 
     register_exception_handlers(app)
     app.include_router(auth_router, prefix=resolved_settings.api_v1_prefix)
+    app.include_router(case_router, prefix=resolved_settings.api_v1_prefix)
     return app
