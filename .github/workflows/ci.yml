@@ -22,6 +22,21 @@ jobs:
     name: Python quality checks
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lostfound
+          POSTGRES_PASSWORD: lostfound_ci
+          POSTGRES_DB: lostfound
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lostfound -d lostfound"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -67,6 +82,8 @@ jobs:
       - name: Run pytest
         if: steps.detect-tests.outputs.present == 'true'
         working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://lostfound:lostfound_ci@127.0.0.1:5432/lostfound
         run: uv run --no-sync pytest -q
 
       - name: Report missing tests
