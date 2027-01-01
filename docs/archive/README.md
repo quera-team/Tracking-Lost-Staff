@@ -33,6 +33,10 @@ Historical consolidation records from 2026-12-30 and the final Stage A validatio
 - `architecture/ERD.svg` — original ERD.
 - `architecture/senario.md` — original actor and workflow scenario, consolidated into `product-requirements.md`.
 
+## Archived governance proposals
+
+- `governance/wp1-decision-governance-proposal.md` — historical WP1 governance proposal moved from the repository root before merge (traceability only; non-normative). Its PO/PM identity framing and §F.9 gate are superseded by [README.md §10](../README.md#10-documentation-authority), [decision-register.md](../architecture/decision-register.md), and [implementation-roadmap.md](../development/implementation-roadmap.md).
+
 ## Archived development and issue history
 
 - `development/INSTALL-FRAMEWORK.md` — historical framework installation instructions.

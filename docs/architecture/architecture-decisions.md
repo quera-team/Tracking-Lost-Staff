@@ -1,6 +1,6 @@
 # Architecture Decisions
 
-**Status:** Canonical architecture decision record; decisions remain proposed until approved in [decision-register.md](decision-register.md)
+**Status:** Canonical architecture decision record; decisions are governed by their status and approval evidence in [decision-register.md](decision-register.md) (§ Approval log)
 **Authority:** This document records architecture decisions and their rationale. Unresolved product and architecture choices are tracked only in the decision register.
 
 ## ADR-001: Modular monolith
@@ -28,7 +28,7 @@
 **Decision:** Store the current owner on `Case` as `assigned_agent_id` and maintain `CaseAssignment` history with a partial unique index allowing one open assignment.
 **Reason:** Supports ownership transfer, auditing, and atomic claim races.
 **Alternative:** Only `assigned_agent_id` on `Case` (simpler but loses assignment history); derive owner from history (more query complexity).
-**Open point:** Whether supervisors or administrators can override assignment is D-019.
+**Approved decision link:** D-019 approves keeping only `PASSENGER` and `SUPPORT_AGENT` in v1 with no supervisor or administrator override.
 
 ## ADR-005: Idempotency is durable and scoped
 
@@ -42,14 +42,14 @@
 **Decision:** Make reservation, found item, case, assignment, event, confirmation message, and idempotency result commit together. Emit external updates after commit; add a transactional outbox if delivery guarantees require it.
 **Reason:** Avoid partially delivered items and duplicate confirmations.
 **Alternatives:** Saga (unnecessary for database-only writes); independent commits (violates atomicity).
-**Open point:** Meaning of delivery and proof is D-007; receipt replay after ownership changes is D-008; outbox use is D-015.
+**Approved decision links:** D-007 defines delivery as a recorded physical handoff confirmed by the authorized agent with no signature or proof in v1; D-015 adds no outbox in the first implementation slice unless durable notification delivery is required. **Open point:** Receipt replay after ownership changes is D-008 (PROPOSED).
 
 ## ADR-007: REST for commands/queries, SSE for AI streaming
 
 **Decision:** Use REST for standard API operations and SSE for streamed AI output, with terminal event types and persisted message IDs.
 **Reason:** Matches the stated stack and workflow and handles one-way token streaming simply.
 **Alternatives:** WebSocket (bidirectional control, more lifecycle complexity); polling (less responsive).
-**Open point:** Whether non-AI case updates require real-time push, and SSE reconnect and multi-tab semantics, are D-014.
+**Approved decision link:** D-014 scopes v1 SSE to AI turns with persisted event or message IDs; durable delivery of all case updates and reconnect/replay semantics are not promised until cursor retention and replay are specified.
 
 ## ADR-008: Provider-independent AI boundary
 
@@ -84,7 +84,7 @@ Dependency order: identity/auth and shared primitives unblock all modules. Case 
 
 ## Decision governance
 
-All unresolved choices are recorded in [decision-register.md](decision-register.md). A recommendation in the register is not approved until its status is `APPROVED`. Do not create a second unresolved-questions list in this document.
+All choices, approved and unresolved, are recorded in [decision-register.md](decision-register.md), with approval evidence and dates in § Approval log. A recommendation in the register is not approved until its status is `APPROVED` with recorded evidence and date. Do not create a second unresolved-questions list in this document.
 
 The Project Manager currently also serves as Project Owner; the two roles are held by the same person. The Project Owner has final authority to approve or reject architecture decisions, while the Project Manager coordinates decisions and maintains the decision register. Delegation of final decision authority is valid only when dated, scoped, and recorded in [decision-register.md](decision-register.md#decision-authority-and-governance). The canonical governance role definitions, decision-entry fields, status definitions, and approval workflow are in [decision-register.md](decision-register.md#decision-authority-and-governance). Technical Authority, Security Reviewer, Domain Owners, and the decision-level Independent Reviewer remain `UNKNOWN` until explicitly assigned.
 

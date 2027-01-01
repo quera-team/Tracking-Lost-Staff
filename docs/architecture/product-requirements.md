@@ -1,6 +1,6 @@
 # Product Requirements
 
-**Status:** Consolidated baseline from existing repository documents; product decisions marked in [decision-register.md](decision-register.md) remain unapproved
+**Status:** Consolidated baseline from existing repository documents; decisions are governed by their status and approval evidence in [decision-register.md](decision-register.md) (§ Approval log)
 **Authority:** This is the single product-requirements document. It consolidates the former `README.md` workflow sections and the archived `senario.md` without adding new product features.
 
 ## 1. Purpose and scope
@@ -17,7 +17,7 @@ Out of scope for this consolidation:
 
 - Application implementation, ORM models, migrations, endpoints, frontend components, and background workers.
 - Product features not already described in the repository.
-- Deployment and operations documentation, which remains open under D-025.
+- Deployment and operations documentation, which is deferred under D-025 until deployment target, environment ownership, backup and retention, and operational requirements are approved.
 
 ## 2. Actors
 
@@ -80,9 +80,9 @@ Opening a case does not by itself stop AI streaming. A successful human claim or
 3. The reservation becomes `DELIVERED`, the case becomes `CLOSED`, the active assignment ends, and current ownership is cleared.
 4. The backend appends a case event, inserts exactly one passenger confirmation message, and stores the idempotency result and minimal receipt.
 5. All database writes commit or roll back together.
-6. If the response is lost after commit, retry behavior follows the approved receipt-replay policy in D-008.
+6. If the response is lost after commit, retry behavior is intended to follow the proposed receipt-replay policy in D-008, which is not approved.
 
-The exact meaning of delivery and whether proof is required remain open in D-007.
+Under D-007, delivery means a recorded physical handoff confirmed by the authorized agent; no signature or proof is collected in v1 unless the product requires it.
 
 ### 3.6 AI conversation and summary workflow
 
@@ -97,8 +97,9 @@ The exact meaning of delivery and whether proof is required remain open in D-007
 
 ### 4.1 Identity and access
 
-- Users authenticate with a normalized unique email and password; email is the canonical authentication identifier pending confirmation in D-011.
-- Roles are `PASSENGER` and `SUPPORT_AGENT`.
+- Users authenticate with a normalized unique email and password; email is the canonical authentication identifier pending confirmation in D-011, and the deterministic normalization rule is proposed in that decision.
+- Access tokens are short-lived signed JWTs; refresh uses an opaque random token stored hashed server-side, rotated on use, with reuse detection and revocation, delivered in a Secure, HttpOnly, SameSite cookie if the deployment and browser model support it (D-010).
+- Roles are `PASSENGER` and `SUPPORT_AGENT` (D-022 vocabulary baseline; under D-019, no supervisor or administrator role and no case workload limit are added in v1).
 - Passengers access only their own trips, cases, messages, events, reservations, and receipts.
 - Support agents require the support role and, for owner-only operations, the current open case assignment.
 - Cross-passenger object access returns `404` where existence is sensitive.
@@ -109,7 +110,7 @@ The exact meaning of delivery and whether proof is required remain open in D-007
 - A case has one current owner at most and retains assignment history.
 - Case statuses are `AI_ACTIVE`, `WAITING_FOR_AGENT`, `IN_PROGRESS`, and `CLOSED` in the consolidation baseline.
 - Case priorities are `NORMAL`, `HIGH`, and `URGENT`.
-- Case lifecycle transitions, duplicate-case policy, and reopening remain open in D-018.
+- Case lifecycle follows D-018: v1 prefers terminal `CLOSED` with no reopen, a new report creates a new case, and no uniqueness constraint on passenger, trip, or item is added until duplicate-report policy is decided; an explicit transition table is required before implementation.
 - Trip association remains open in D-001.
 
 ### 4.3 Conversation and notes
@@ -128,6 +129,7 @@ The exact meaning of delivery and whether proof is required remain open in D-007
 - Tracking codes are normalized and unique.
 - Driver identity/contact details, source references, and private markers are restricted data and are never returned to passengers or sent to AI.
 - Case-item matches use statuses `CANDIDATE`, `CONFIRMED`, and `REJECTED`.
+- Under D-026, a confirmed match is required when the matching workflow is active; an explicit PM-approved product exception is the only path to reservation without a match.
 - Found-item availability is derived from reservations and eligibility flags; it is not a competing stored status.
 
 ### 4.5 Reservations and delivery
@@ -137,7 +139,7 @@ The exact meaning of delivery and whether proof is required remain open in D-007
 - Reservation cancellation requires a non-empty reason and the current case owner.
 - Reservation expiration is open in D-005; the consolidation baseline does not define automatic expiry.
 - Delivery is transactional and idempotent.
-- Delivery proof and receipt replay after ownership changes remain open in D-007 and D-008.
+- Delivery proof is excluded from v1 under D-007; receipt replay after ownership changes remains open in D-008.
 
 ### 4.6 AI and real-time behavior
 
@@ -145,8 +147,8 @@ The exact meaning of delivery and whether proof is required remain open in D-007
 - Passenger messages are persisted before AI invocation.
 - Partial AI output is not marked completed.
 - AI tests run offline with deterministic fakes.
-- SSE scope and reconnect semantics remain open in D-014.
-- Durable notification delivery and outbox use remain open in D-015.
+- Under D-014, v1 SSE supports AI turns and persisted event or message IDs; durable delivery of all case updates is not promised until cursor retention and replay semantics are specified.
+- Under D-015, no transactional outbox is added in the first implementation slice unless product requirements demand durable notification delivery; database state remains authoritative and notifications are emitted after commit.
 
 ## 5. Business rules
 
@@ -164,7 +166,7 @@ Normative invariants, ownership rules, concurrency rules, privacy boundaries, id
 | Consistency | Commit delivery-related changes atomically. |
 | Idempotency | Repeated requests do not duplicate business effects. |
 | Stale clients | Reject stale contested writes and prevent older responses from overwriting newer state. |
-| Real-time updates | Support AI streaming and approved update behavior; exact scope is D-014. |
+| Real-time updates | Support AI streaming with persisted event or message IDs under D-014; no durable delivery promise for all case updates. |
 | Testability | AI tests work offline without API keys or Internet access. |
 | Maintainability | Keep business modules separated and document shared contracts once. |
 
@@ -177,26 +179,27 @@ Normative invariants, ownership rules, concurrency rules, privacy boundaries, id
 5. **Agent transfers a case:** the new owner becomes authoritative; the former owner's restricted request is rejected.
 6. **Server failure during delivery:** delivery is either fully rolled back or fully committed; retry does not create a duplicate confirmation.
 
-## 8. Open product decisions
+## 8. Unapproved decisions and approved decisions
 
-The following decisions require explicit approval and are not silently resolved by this document:
+The following decisions are `OPEN` or `PROPOSED` and require explicit approval; they are not silently resolved by this document:
 
-- D-001: trip association on case creation.
-- D-002: case-to-lost-item cardinality.
-- D-003: multiple cases referring to one found item.
-- D-004: physical-item identity reconciliation.
-- D-005: reservation expiration.
-- D-006: reservation cancellation authority.
-- D-007: meaning of delivery and proof.
-- D-008: delivery receipt replay after access changes.
-- D-010: refresh-token scheme.
-- D-013: AI context and prompt retention.
-- D-014: SSE scope and reconnect semantics.
-- D-015: transactional outbox.
-- D-016: idempotency retention and replay.
-- D-017: optimistic concurrency and stale clients.
-- D-018: case lifecycle, duplicate cases, and reopening.
-- D-019: support-agent workload and supervisor role.
-- D-025: deployment and operations documentation.
+- D-001: trip association on case creation (OPEN).
+- D-002: case-to-lost-item cardinality (PROPOSED).
+- D-003: multiple cases referring to one found item (PROPOSED).
+- D-004: physical-item identity reconciliation (PROPOSED).
+- D-005: reservation expiration (OPEN).
+- D-006: reservation cancellation authority (PROPOSED).
+- D-008: delivery receipt replay after access changes (PROPOSED).
+- D-009: current owner representation (PROPOSED).
+- D-011: authentication identifier and email normalization (PROPOSED).
+- D-012: former-agent read access (PROPOSED).
+- D-013: AI context and prompt retention (PROPOSED).
+- D-016: idempotency retention and replay (PROPOSED).
+- D-017: optimistic concurrency and stale clients (PROPOSED).
+- D-021: canonical database schema baseline (PROPOSED).
+- D-022: canonical role, status, and field vocabulary (PROPOSED).
+- D-024: documentation ownership and maintenance (PROPOSED).
 
-See [decision-register.md](decision-register.md) for status, alternatives, recommendations, and impacted documents.
+The following decisions are `APPROVED` in [decision-register.md](decision-register.md) § Approval log: D-007, D-010, D-014, D-015, D-018, D-019, D-020, D-023, D-025, and D-026. Their approved recommendations are reflected in this document and the other canonical documents.
+
+See [decision-register.md](decision-register.md) for status, alternatives, recommendations, approval evidence, and impacted documents.
