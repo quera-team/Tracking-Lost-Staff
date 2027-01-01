@@ -8,10 +8,9 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
+from app.models.user import User
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-
-from app.models.user import User
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_TEST_DATABASE_URL = (

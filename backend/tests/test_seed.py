@@ -5,12 +5,11 @@ import hashlib
 from datetime import time
 
 import pytest
-from sqlalchemy import func, select
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.models import ItemCategory, Trip, User, Vehicle
 from app.modules.identity.repository import UserRepository
 from app.seed import DEMO_PASSWORD, TEHRAN, ensure_local, seed, seed_id
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 @pytest.mark.anyio

@@ -8,9 +8,8 @@ Create Date: 2027-01-01
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
-
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision: str = "0001_initial_identity_auth"
 down_revision: str | Sequence[str] | None = None

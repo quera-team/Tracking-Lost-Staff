@@ -9,8 +9,6 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
-from pydantic import SecretStr
-
 from app.core.config import Settings
 from app.modules.auth.rate_limit import InMemoryRateLimiter, rate_limit_key
 from app.modules.auth.security import (
@@ -18,6 +16,7 @@ from app.modules.auth.security import (
     PasswordService,
     TokenService,
 )
+from pydantic import SecretStr
 
 
 @pytest.fixture

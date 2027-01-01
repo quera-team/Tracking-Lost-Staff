@@ -1,4 +1,3 @@
-
 """Declarative base and async engine/session lifecycle."""
 
 import uuid
@@ -8,14 +7,12 @@ from functools import lru_cache
 from typing import Any, ClassVar
 
 from sqlalchemy import DateTime, MetaData, Uuid, func, text
-
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
     AsyncSession,
     async_sessionmaker,
     create_async_engine,
 )
-
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 from app.core.config import get_settings
@@ -51,13 +48,23 @@ class EntityMixin:
 
 @lru_cache
 def get_engine() -> AsyncEngine:
-    url = get_settings().database_url.get_secret_value()
+    url = get_settings().database_url
     return create_async_engine(url, pool_pre_ping=True)
+
+
+def create_engine(database_url: str) -> AsyncEngine:
+    return create_async_engine(database_url, pool_pre_ping=True)
+
+
+def create_session_factory(
+    engine: AsyncEngine,
+) -> async_sessionmaker[AsyncSession]:
+    return async_sessionmaker(engine, expire_on_commit=False)
 
 
 @lru_cache
 def get_session_factory() -> async_sessionmaker[AsyncSession]:
-    return async_sessionmaker(get_engine(), expire_on_commit=False)
+    return create_session_factory(get_engine())
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
