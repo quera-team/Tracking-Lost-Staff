@@ -28,7 +28,11 @@ def normalize_email(value: object) -> str:
     if not trimmed:
         raise EmailNormalizationError("Email is empty")
 
-    if len(trimmed.encode("utf-8")) > 320:
+    try:
+        trimmed_octet_length = len(trimmed.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise EmailNormalizationError("Email is not valid Unicode text") from exc
+    if trimmed_octet_length > 320:
         raise EmailNormalizationError("Email input is too long")
 
     for character in trimmed:

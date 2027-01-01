@@ -59,6 +59,7 @@ def test_normalize_email_canonical_forms(raw: str, expected: str) -> None:
         "user\u00a0@example.com",
         "user@exam\u00a0ple.com",
         "user\x00@example.com",
+        "\ud800@example.com",
         "user\x1f@example.com",
         "user@exam\x7fple.com",
         "user@exam\u0085ple.com",

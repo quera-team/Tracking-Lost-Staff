@@ -6,6 +6,7 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import insert as sa_insert
 from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -129,6 +130,10 @@ def test_refresh_session_constraints(
             revoked_at=now,
             revocation_reason="INVALID_REASON",
         )
+    with pytest.raises(IntegrityError):
+        raw_session(token_hash_value="g" * 64)
+    with pytest.raises(IntegrityError):
+        raw_session(token_hash_value="A" * 64)
 
     raw_session(token_hash_value="e" * 64)
     with pytest.raises(IntegrityError):
@@ -152,7 +157,7 @@ def test_concurrent_duplicate_email_inserts_have_one_winner(
         try:
             async with engine.begin() as connection:
                 await connection.execute(
-                    User.__table__.insert().values(
+                    sa_insert(User).values(
                         id=candidate_id,
                         email="concurrent@example.com",
                         display_name="Concurrent User",

@@ -23,7 +23,7 @@ from app.modules.auth.security import (
 @pytest.fixture
 def settings() -> Settings:
     return Settings(
-        jwt_secret_key=(
+        jwt_secret_key=SecretStr(
             "unit-test-secret-key-that-is-long-enough-for-hmac-sha512-signing-012345"
         ),
         jwt_issuer="unit-issuer",

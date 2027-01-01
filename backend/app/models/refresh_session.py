@@ -34,6 +34,10 @@ class RefreshSession(Base):
             name="token_hash_length",
         ),
         CheckConstraint(
+            "token_hash ~ '^[0-9a-f]{64}$'",
+            name="token_hash_hex",
+        ),
+        CheckConstraint(
             "expires_at > created_at",
             name="expires_after_created",
         ),

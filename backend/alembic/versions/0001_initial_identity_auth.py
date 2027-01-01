@@ -86,6 +86,10 @@ def upgrade() -> None:
             name="token_hash_length",
         ),
         sa.CheckConstraint(
+            "token_hash ~ '^[0-9a-f]{64}$'",
+            name="token_hash_hex",
+        ),
+        sa.CheckConstraint(
             "expires_at > created_at",
             name="expires_after_created",
         ),

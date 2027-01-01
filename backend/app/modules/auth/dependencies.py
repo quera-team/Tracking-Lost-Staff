@@ -1,6 +1,6 @@
 """FastAPI dependencies for authentication and role authorization."""
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -62,7 +62,7 @@ async def get_current_user(
     return await service.get_current_user(credentials.credentials)
 
 
-def require_roles(*allowed_roles: UserRole) -> Callable[..., User]:
+def require_roles(*allowed_roles: UserRole) -> Callable[..., Awaitable[User]]:
     """Return a dependency that enforces current database role membership."""
 
     allowed_values = {role.value for role in allowed_roles}

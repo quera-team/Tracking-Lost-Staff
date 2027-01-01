@@ -67,4 +67,4 @@ class RefreshSessionRepository:
             .values(revoked_at=revoked_at, revocation_reason=reason)
         )
         result = await self._session.execute(statement)
-        return int(result.rowcount or 0)
+        return int(getattr(result, "rowcount", 0) or 0)
