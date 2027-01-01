@@ -4,9 +4,6 @@ Safe to run again: rows have fixed ids, so they are updated, not duplicated.
 """
 
 import asyncio
-import base64
-import hashlib
-import os
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -16,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.database import get_engine, get_session_factory
 from app.models import ItemCategory, Trip, User, Vehicle
+from app.modules.auth.security import PasswordService
 from app.modules.identity.models import UserRole
 
 # Publicly known, so these accounts must exist only in local databases.
@@ -60,16 +58,9 @@ def seed_id(kind: str, key: str) -> uuid.UUID:
 
 
 def hash_password(password: str) -> str:
-    """Hash with scrypt as ``scrypt$n$r$p$salt$key`` (base64 salt and key).
-
-    Issue #31 owns the application's password hashing. Once it exists, call it
-    here and run the seed again so that these accounts can log in.
-    """
-    n, r, p = 2**14, 8, 1
-    salt = os.urandom(16)
-    key = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p)
-    encoded = (base64.b64encode(value).decode() for value in (salt, key))
-    return "$".join(["scrypt", str(n), str(r), str(p), *encoded])
+    """Hash with the application's Argon2id password service (issue #31)."""
+    service = PasswordService(time_cost=3, memory_cost_kib=65536, parallelism=4)
+    return service.hash_password(password)
 
 
 def ensure_local(database_url: str) -> None:
@@ -86,15 +77,14 @@ async def seed(session: AsyncSession) -> None:
     """Insert or reset the demo rows. The caller commits."""
     password_hash = hash_password(DEMO_PASSWORD)
     rows: list[User | Vehicle | Trip | ItemCategory] = []
-    for username, display_name, role in USERS:
+    for name, display_name, role in USERS:
         rows.append(
             User(
-                id=seed_id("user", username),
-                email=f"{username}@example.com",
-                username=username,
+                id=seed_id("user", name),
+                email=f"{name}@example.com",
                 display_name=display_name,
                 password_hash=password_hash,
-                role=role,
+                role=role.value,
                 is_active=True,
             )
         )
@@ -107,11 +97,11 @@ async def seed(session: AsyncSession) -> None:
                 color=color,
             )
         )
-    for username, car, started, ended, origin, destination in TRIPS:
+    for name, car, started, ended, origin, destination in TRIPS:
         rows.append(
             Trip(
-                id=seed_id("trip", f"{username}:{car}"),
-                passenger_id=seed_id("user", username),
+                id=seed_id("trip", f"{name}:{car}"),
+                passenger_id=seed_id("user", name),
                 vehicle_id=seed_id("vehicle", car),
                 started_at=_at(started),
                 ended_at=_at(ended),
@@ -131,7 +121,8 @@ async def seed(session: AsyncSession) -> None:
 
 
 async def main() -> None:
-    ensure_local(get_settings().database_url.get_secret_value())
+    settings = get_settings()
+    ensure_local(settings.database_url)
     try:
         async with get_session_factory().begin() as session:
             await seed(session)
@@ -139,8 +130,8 @@ async def main() -> None:
         await get_engine().dispose()
     # ASCII only: some Windows consoles cannot print Persian text.
     print(f"Demo data is ready. Password for every account: {DEMO_PASSWORD}")
-    for username, _, role in USERS:
-        print(f"  {role:<14} {username}  {username}@example.com")
+    for name, _, role in USERS:
+        print(f"  {role.value:<14} {name}@example.com")
 
 
 if __name__ == "__main__":

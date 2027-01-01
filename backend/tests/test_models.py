@@ -3,14 +3,14 @@
 from datetime import timedelta
 
 import pytest
-from factories import STARTED, add, make_case, make_user
 from sqlalchemy import delete, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models import Case, ItemCategory, Trip, User, Vehicle
 from app.modules.cases.models import CaseStatus
+from tests.factories import STARTED, add, make_case, make_user
 
 pytestmark = pytest.mark.anyio
 
@@ -24,12 +24,13 @@ async def assert_rejected(
 
 
 async def test_user_defaults_and_normalization(session: AsyncSession) -> None:
-    user = make_user("sara", email="  Sara@Example.COM ", username=" Sara ")
+    user = make_user("sara", email="  Sara@Example.COM ")
     await add(session, user)
 
-    assert (user.email, user.username) == ("sara@example.com", "sara")
+    assert user.email == "sara@example.com"
     assert user.id is not None
     assert user.is_active is True
+    assert user.role == "PASSENGER"
     assert user.created_at.utcoffset() == timedelta(0)
 
 
@@ -40,31 +41,23 @@ async def test_email_is_unique_ignoring_case(
     await assert_rejected(session, "uq_users_email", other)
 
 
-async def test_username_is_unique_ignoring_case(
-    session: AsyncSession, passenger: User
-) -> None:
-    other = make_user("other", username="PASSENGER1")
-    await assert_rejected(session, "uq_users_username", other)
-
-
-@pytest.mark.parametrize("username", ["a@b.com", "ab", "with space", "", "x" * 33])
-async def test_invalid_username_is_rejected(
-    session: AsyncSession, username: str
-) -> None:
-    user = make_user("valid", username=username)
-    await assert_rejected(session, "ck_users_username_format", user)
-
-
 async def test_raw_sql_cannot_store_unnormalized_email(
     session: AsyncSession, passenger: User
 ) -> None:
-    with pytest.raises(IntegrityError, match="ck_users_email_normalized"):
+    with pytest.raises(IntegrityError, match="ck_users_email_lowercase"):
         await session.execute(text("UPDATE users SET email = 'Upper@example.com'"))
+
+
+async def test_oversized_email_is_rejected(session: AsyncSession) -> None:
+    user = make_user("long")
+    user.email = f"{'a' * 250}@example.com"
+    with pytest.raises((DataError, IntegrityError)):
+        await add(session, user)
 
 
 async def test_unknown_role_is_rejected(session: AsyncSession) -> None:
     user = make_user("boss", role="ADMIN")
-    await assert_rejected(session, "ck_users_role_valid", user)
+    await assert_rejected(session, "ck_users_role", user)
 
 
 async def test_trip_cannot_end_before_it_starts(
@@ -115,7 +108,7 @@ async def test_case_defaults_and_relationships(
     )
     assert loaded is not None
     assert loaded.title == "کیس مشکی"
-    assert loaded.passenger.username == "passenger1"
+    assert loaded.passenger.email == "passenger1@example.com"
     assert loaded.category.code == "HEADPHONES"
     assert loaded.trip is not None and loaded.trip.vehicle is not None
 

@@ -1,7 +1,5 @@
 """Development data tests."""
 
-import base64
-import hashlib
 from datetime import time
 
 import pytest
@@ -9,6 +7,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import ItemCategory, Trip, User, Vehicle
+from app.modules.auth.email_normalization import normalize_email
+from app.modules.auth.security import PasswordService
 from app.modules.identity.repository import UserRepository
 from app.seed import DEMO_PASSWORD, TEHRAN, ensure_local, seed, seed_id
 
@@ -41,24 +41,17 @@ async def test_seed_resets_a_changed_account(session: AsyncSession) -> None:
 
 @pytest.mark.anyio
 @pytest.mark.parametrize("name", ["passenger1", "passenger2", "operator1", "operator2"])
-async def test_demo_account_has_both_logins_and_a_valid_hash(
+async def test_demo_account_has_a_valid_argon2id_hash(
     session: AsyncSession, name: str
 ) -> None:
     await seed(session)
     users = UserRepository(session)
-    user = await users.get_by_login(name)
+    email = normalize_email(f"{name}@example.com")
+    user = await users.get_by_login(email)
 
     assert user is not None
-    assert await users.get_by_login(f"{name}@example.com") is user
-    _, n, r, p, salt, key = user.password_hash.split("$")
-    expected = hashlib.scrypt(
-        DEMO_PASSWORD.encode(),
-        salt=base64.b64decode(salt),
-        n=int(n),
-        r=int(r),
-        p=int(p),
-    )
-    assert base64.b64decode(key) == expected
+    passwords = PasswordService(time_cost=2, memory_cost_kib=19456, parallelism=1)
+    assert passwords.verify_password(DEMO_PASSWORD, user.password_hash)
 
 
 @pytest.mark.anyio

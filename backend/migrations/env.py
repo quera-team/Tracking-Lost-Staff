@@ -1,6 +1,7 @@
 """Alembic environment. Runs migrations through the async engine."""
 
 import asyncio
+import os
 from logging.config import fileConfig
 
 from alembic import context
@@ -8,8 +9,9 @@ from sqlalchemy import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
+import app.models  # noqa: F401  # Register every model on Base.metadata
 from app.core.config import get_settings
-from app.models import Base
+from app.core.database import Base
 
 config = context.config
 
@@ -18,13 +20,25 @@ if config.config_file_name is not None:
 
 
 def get_url() -> str:
-    """Return the URL supplied by the caller (tests) or the configured database."""
+    """Return the database URL from caller override, environment, or settings."""
     override = config.attributes.get("database_url")
-    return override or get_settings().database_url.get_secret_value()
+    if override:
+        return str(override)
+    env_url = os.environ.get("DATABASE_URL")
+    if env_url:
+        return env_url
+    ini_url = config.get_main_option("sqlalchemy.url")
+    if ini_url:
+        return ini_url
+    return get_settings().database_url
 
 
 def run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=Base.metadata)
+    context.configure(
+        connection=connection,
+        target_metadata=Base.metadata,
+        compare_type=True,
+    )
     with context.begin_transaction():
         context.run_migrations()
 
@@ -43,6 +57,7 @@ def run_offline() -> None:
         target_metadata=Base.metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
+        compare_type=True,
     )
     with context.begin_transaction():
         context.run_migrations()

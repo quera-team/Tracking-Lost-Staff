@@ -1,7 +1,7 @@
-"""create mvp schema
+"""create mvp case, trip, vehicle, and category tables
 
 Revision ID: fd5898b8dfa8
-Revises:
+Revises: 0001_initial_identity_auth
 Create Date: 2027-01-01 12:23:51.930759
 """
 
@@ -10,7 +10,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "fd5898b8dfa8"
-down_revision: str | None = None
+down_revision: str | None = "0001_initial_identity_auth"
 branch_labels: str | None = None
 depends_on: str | None = None
 
@@ -42,46 +42,6 @@ def upgrade() -> None:
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_item_categories")),
         sa.UniqueConstraint("code", name=op.f("uq_item_categories_code")),
-    )
-    op.create_table(
-        "users",
-        sa.Column("email", sa.String(), nullable=False),
-        sa.Column("username", sa.String(), nullable=False),
-        sa.Column("display_name", sa.String(), nullable=False),
-        sa.Column("password_hash", sa.String(), nullable=False),
-        sa.Column("role", sa.String(), nullable=False),
-        sa.Column(
-            "is_active", sa.Boolean(), server_default=sa.text("true"), nullable=False
-        ),
-        sa.Column(
-            "id", sa.Uuid(), server_default=sa.text("gen_random_uuid()"), nullable=False
-        ),
-        sa.Column(
-            "created_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
-            nullable=False,
-        ),
-        sa.Column(
-            "updated_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
-            nullable=False,
-        ),
-        sa.CheckConstraint(
-            "email = lower(btrim(email)) AND position('@' in email) > 1",
-            name=op.f("ck_users_email_normalized"),
-        ),
-        sa.CheckConstraint(
-            "role IN ('PASSENGER', 'SUPPORT_AGENT')", name=op.f("ck_users_role_valid")
-        ),
-        sa.CheckConstraint(
-            "username ~ '^[a-z0-9][a-z0-9_.-]{2,31}$'",
-            name=op.f("ck_users_username_format"),
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_users")),
-        sa.UniqueConstraint("email", name=op.f("uq_users_email")),
-        sa.UniqueConstraint("username", name=op.f("uq_users_username")),
     )
     op.create_table(
         "vehicles",
@@ -287,6 +247,5 @@ def downgrade() -> None:
     op.drop_index("ix_trips_passenger_id_started_at", table_name="trips")
     op.drop_table("trips")
     op.drop_table("vehicles")
-    op.drop_table("users")
     op.drop_table("item_categories")
     op.execute(sa.schema.DropSequence(sa.Sequence("case_number_seq")))

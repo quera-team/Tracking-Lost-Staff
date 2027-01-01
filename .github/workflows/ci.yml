@@ -24,6 +24,7 @@ jobs:
 
     services:
       postgres:
+
         image: postgres:17
         env:
           POSTGRES_USER: lostfound

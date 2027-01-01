@@ -211,9 +211,11 @@ The receipt is minimal. Receipt access after ownership changes is proposed in D-
 
 | Method and path | Request | Response | Auth and policy |
 |---|---|---|---|
-| `POST /api/v1/auth/login` | `{ email, password }` | `200 { access_token, token_type, expires_in, user }` | Public; email normalized per D-011. After login processing begins, malformed/unnormalizable email, unknown email, wrong password, and disabled account return the same generic `401` (no account-existence signal). Request-shape validation before credential authentication (e.g. malformed JSON/wrong field types) may return `400` but must not perform account lookup or disclose account state. |
-| `POST /api/v1/auth/refresh` | Opaque random refresh credential per D-010 (Secure, HttpOnly, SameSite cookie where deployment and browser model support it) | `200 token response` with a rotated refresh credential | Approved scheme per D-010: short-lived signed access JWT plus opaque random refresh token stored hashed server-side, rotated on use, with reuse detection and revocation. Exact request/response DTO shape remains an implementation-contract detail. |
-| `GET /api/v1/me` | — | `200 UserPublic` | Any authenticated user; no secrets. |
+| `POST /api/v1/auth/register` | `{ email, password, display_name }` | `201 UserPublic` | Public passenger self-registration. Always creates role `PASSENGER`; client-supplied role fields are rejected. Applies the D-011 canonical email rule; malformed input returns `400 VALIDATION_ERROR` without database details or another account's data. Duplicate canonical email returns generic `409 REGISTRATION_CONFLICT` without disclosing existing account data. Support agents are provisioned out of band, not through this endpoint. |
+| `POST /api/v1/auth/login` | `{ email, password }` | `200 { access_token, token_type, expires_in, user }` | Public; email normalized per D-011. After login processing begins, malformed/unnormalizable email, unknown email, wrong password, and disabled account return the same generic `401` (no account-existence signal). Request-shape validation before credential authentication (e.g. malformed JSON/wrong field types) may return `400` but must not perform account lookup or disclose account state. Sets the rotating refresh cookie described below. |
+| `POST /api/v1/auth/refresh` | Opaque random refresh credential from the `refresh_token` Secure, HttpOnly, SameSite=Strict cookie (`Path=/api/v1/auth`); no request body | `200 { access_token, token_type, expires_in, user }` with a rotated `refresh_token` cookie | Approved scheme per D-010: short-lived signed access JWT plus opaque random refresh token stored hashed server-side, rotated on use, with reuse detection and family revocation. Invalid, expired, revoked, replayed, or disabled-account credentials return the same generic `401 UNAUTHENTICATED` and clear the cookie. The cookie is sent only over HTTPS in secure deployments; cookie delivery remains conditional per D-010. |
+| `POST /api/v1/auth/logout` | Refresh cookie (optional) | `204 No Content` | Idempotently revokes the refresh-token family when a valid presented token is found and clears the refresh cookie. No account state or token content is returned. |
+| `GET /api/v1/me` | — | `200 UserPublic` | Any authenticated user; loads current active user/role from PostgreSQL on every request; no secrets. |
 | `GET /api/v1/trips` | Pagination | `200 { items: TripSummary[], next_cursor? }` | Passenger sees own trips; agents only through an authorized case workflow. |
 | `GET /api/v1/trips/{trip_id}` | — | `200 TripSummary` | Owner passenger; otherwise `404`. |
 | `POST /api/v1/cases` | `{ trip_id?, title, description, category_id, item_attributes?, lost_at?, lost_location?, initial_message: { client_message_id, body } }` + `Idempotency-Key` | `201 CaseDetail` | Passenger; trip must belong to caller when supplied. |
@@ -259,7 +261,7 @@ Require `Idempotency-Key` for case creation, support request, claim/transfer, no
 - `401 UNAUTHENTICATED` for missing or invalid credentials.
 - `403 FORBIDDEN` only when resource existence is not sensitive.
 - `404 NOT_FOUND` for inaccessible passenger-owned resources.
-- `409 CASE_ALREADY_CLAIMED`, `ITEM_UNAVAILABLE`, `INVALID_STATE_TRANSITION`, `REPORT_ALREADY_LINKED`, `MATCH_ALREADY_EXISTS`, `IDEMPOTENCY_KEY_REUSED`, or `STALE_RESOURCE`.
+- `409 CASE_ALREADY_CLAIMED`, `ITEM_UNAVAILABLE`, `INVALID_STATE_TRANSITION`, `REPORT_ALREADY_LINKED`, `MATCH_ALREADY_EXISTS`, `IDEMPOTENCY_KEY_REUSED`, `REGISTRATION_CONFLICT`, or `STALE_RESOURCE`.
 - `412 PRECONDITION_FAILED` when an `If-Match` precondition fails.
 - `422` only for syntactically valid but semantically invalid requests when consistent with FastAPI conventions.
 - `429 RATE_LIMITED`.
@@ -271,6 +273,9 @@ Validation errors must not echo secrets or private data. Conflict responses may 
 ## 6. Authentication and authorization
 
 - Use short-lived signed bearer access tokens and the refresh scheme approved in D-010 (opaque random refresh token stored hashed server-side, rotated on use, with reuse detection and revocation; Secure, HttpOnly, SameSite cookie if deployment and browser model support it).
+- Public registration creates passengers only. Support-agent accounts are provisioned out of band (for example with `python -m app.cli create-user`) and authenticate through the same login endpoint.
+- Refresh-token families are stored in `refresh_sessions`; only SHA-256 digests of raw refresh tokens are persisted, and replaying a revoked token revokes the whole family.
+- Login and refresh endpoints apply rate limits; rate-limit identifiers are hashed before storage in the limiter.
 - Normalize `email` with the single deterministic rule proposed in D-011 on every create/update path, uniqueness check, and login lookup. The baseline exposes no `username` field or dual-identifier login endpoint.
 - Validate signature, allowed algorithm, issuer, audience, expiry, not-before, and issued-at claims.
 - Load the current user and verify the account is active; do not rely solely on a role embedded in a stale token.

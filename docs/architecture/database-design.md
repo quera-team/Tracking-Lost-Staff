@@ -15,11 +15,12 @@
 
 ## 2. Canonical tables
 
-The baseline contains 17 tables. Routine `created_at` and `updated_at` columns are omitted from the summary unless they carry special meaning.
+The baseline contains 17 core tables plus the `refresh_sessions` authentication support table required by approved D-010 and implemented for issue #31. Routine `created_at` and `updated_at` columns are omitted from the summary unless they carry special meaning.
 
 | Table | Core columns and references | Purpose |
 |---|---|---|
 | `users` | `id`; normalized unique `email`; `display_name`; `password_hash`; `role`; `is_active`; timestamps | One identity for passengers and support agents. |
+| `refresh_sessions` | `id`; `user_id -> users`; unique `token_hash`; `family_id`; `created_at`; `expires_at`; `revoked_at?`; `revocation_reason?` | Hashed opaque refresh-token state for rotation, reuse detection, expiry, and revocation. Raw refresh tokens are never stored. |
 | `vehicles` | `id`; `vehicle_identifier?`; `make_model?`; `color?`; timestamps | Stable vehicle context for trips and found items. |
 | `trips` | `id`; `passenger_id -> users`; `vehicle_id? -> vehicles`; `started_at`; `ended_at?`; `origin?`; `destination?`; timestamps | Passenger and vehicle context. |
 | `item_categories` | `id`; unique `code`; `title`; `is_active`; timestamps | Shared category vocabulary. |
@@ -64,6 +65,7 @@ The proposed authentication identifier is the canonical normalized `email` defin
 
 ```mermaid
 erDiagram
+    USERS ||--o{ REFRESH_SESSIONS : authenticates
     USERS ||--o{ TRIPS : owns
     VEHICLES o|--o{ TRIPS : serves
     USERS ||--o{ CASES : reports
@@ -94,7 +96,8 @@ erDiagram
 
 ### 5.1 Identity and trips
 
-- `users`: unique constraint on stored canonical `email` (the D-011-normalized ASCII form); check `email = lower(email)` as a storage invariant (not a substitute for full D-011 normalization). Check `role IN ('PASSENGER', 'SUPPORT_AGENT')` (D-022). `password_hash` is never null for active credential accounts.
+- `users`: unique constraint on stored canonical `email` (the D-011-normalized ASCII form); check `email = lower(email)` as a storage invariant (not a substitute for full D-011 normalization), `char_length(email) <= 254`, non-empty `password_hash`, and `role IN ('PASSENGER', 'SUPPORT_AGENT')` (D-022). `password_hash` is never null for active credential accounts and stores only an Argon2id hash.
+- `refresh_sessions`: `user_id -> users` with `ON DELETE RESTRICT`; unique `token_hash` constrained to a 64-character SHA-256 hex digest; `expires_at > created_at`; `(revoked_at, revocation_reason)` must either both be null or both be present with reason in `ROTATED`, `REUSE_DETECTED`, `LOGOUT`; indexes on `(user_id, family_id)` and `family_id` support token-family revocation. Raw refresh tokens are never persisted.
 - `trips`: unique `(id, passenger_id)` for composite references; index `(passenger_id, started_at DESC)`; check `ended_at IS NULL OR ended_at >= started_at`; FK `passenger_id` uses `ON DELETE RESTRICT`.
 - `vehicles`: unique `vehicle_identifier` where non-null if the identifier is stable.
 - `item_categories`: unique `code`.

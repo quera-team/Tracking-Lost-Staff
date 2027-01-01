@@ -4,13 +4,13 @@ import asyncio
 
 import pytest
 from alembic import command
-from conftest import alembic_config, temporary_database
 from sqlalchemy import Connection, text
 from sqlalchemy.engine import URL
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.models import Base
+from tests.conftest import alembic_config, temporary_database
 
 # Every user-defined object as PostgreSQL itself describes it.
 SCHEMA_QUERY = text("""

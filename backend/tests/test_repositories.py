@@ -5,7 +5,6 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from factories import STARTED, add, make_case, make_user
 from sqlalchemy import delete, func, select
 from sqlalchemy.engine import URL
 from sqlalchemy.exc import IntegrityError
@@ -26,30 +25,32 @@ from app.modules.identity.repository import (
     TripRepository,
     UserRepository,
 )
+from tests.factories import STARTED, add, make_case, make_user
 
 pytestmark = pytest.mark.anyio
 
 
 @pytest.mark.parametrize(
-    "identifier", ["passenger1", " PASSENGER1 ", "Passenger1@Example.com"]
+    "identifier",
+    ["passenger1@example.com", " PASSENGER1@Example.COM ", "Passenger1@Example.com"],
 )
-async def test_user_is_found_by_email_or_username(
+async def test_user_is_found_by_normalized_email(
     session: AsyncSession, passenger: User, agent: User, identifier: str
 ) -> None:
     found = await UserRepository(session).get_by_login(identifier)
     assert found is passenger
 
 
-@pytest.mark.parametrize("identifier", ["nobody", "", "passenger", "passenger1\x00"])
+@pytest.mark.parametrize(
+    "identifier", ["nobody", "", "passenger1", "passenger1@example.com\x00"]
+)
 async def test_unknown_login_returns_none(
     session: AsyncSession, passenger: User, identifier: str
 ) -> None:
     assert await UserRepository(session).get_by_login(identifier) is None
 
 
-@pytest.mark.parametrize(
-    "overrides", [{"email": "PASSENGER1@example.com"}, {"username": "Passenger1"}]
-)
+@pytest.mark.parametrize("overrides", [{"email": "PASSENGER1@example.com"}])
 async def test_duplicate_user_leaves_the_transaction_usable(
     session: AsyncSession, passenger: User, overrides: dict
 ) -> None:
@@ -64,7 +65,7 @@ async def test_duplicate_user_leaves_the_transaction_usable(
 async def test_other_user_errors_are_not_reported_as_duplicates(
     session: AsyncSession,
 ) -> None:
-    with pytest.raises(IntegrityError, match="ck_users_role_valid"):
+    with pytest.raises(IntegrityError, match="ck_users_role"):
         await UserRepository(session).add(make_user("boss", role="ADMIN"))
 
 
@@ -244,5 +245,10 @@ async def test_concurrent_registration_creates_one_user(
             assert await db.scalar(select(func.count()).where(same_email)) == 1
     finally:
         async with sessions.begin() as db:
-            await db.execute(delete(User).where(User.username.startswith("racer")))
+            await db.execute(
+                delete(User).where(
+                    (User.email == "race@example.com")
+                    | (User.email.like("racer%@example.com"))
+                )
+            )
         await engine.dispose()
