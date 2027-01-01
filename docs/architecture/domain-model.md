@@ -1,6 +1,6 @@
 # Domain Model
 
-**Status:** Consolidation baseline; unresolved product choices are linked to [decision-register.md](decision-register.md)
+**Status:** Consolidation baseline; unresolved product and architecture choices are linked to [decision-register.md](decision-register.md); the authentication identifier and vocabulary baseline remain pending D-011 and D-022
 **Authority:** This is the single domain-model document. Database tables, columns, and constraints are defined in [database-design.md](database-design.md).
 
 ## 1. Domain principles
@@ -21,13 +21,13 @@
 | Support Agent | `User` with role `SUPPORT_AGENT` | May use support workflows; owner-only operations require the current open case assignment. |
 | AI Assistant | External service role, not a `User` | Produces assistant messages and summaries through the backend provider boundary. |
 
-The initial role set is `PASSENGER` and `SUPPORT_AGENT`. A supervisor or administrator role is not part of the baseline; see D-019.
+The initial role set is `PASSENGER` and `SUPPORT_AGENT` (D-022 vocabulary baseline). A supervisor or administrator role is not part of the baseline; see D-019. `AGENT` is a message/actor type, not a user role.
 
 ## 3. Entities and keys
 
 | Entity | Primary key and important attributes | Relationships and constraints |
 |---|---|---|
-| `User` | `id`; normalized unique `email`; `display_name`; `password_hash`; `role`; `is_active`; timestamps | `role` is `PASSENGER` or `SUPPORT_AGENT`. Never return `password_hash`. |
+| `User` | `id`; normalized unique `email`; `display_name`; `password_hash`; `role`; `is_active`; timestamps | `email` stores the canonical normalized form proposed in D-011; no `username` field. `role` is `PASSENGER` or `SUPPORT_AGENT` pending D-022. Never return `password_hash`. |
 | `Vehicle` | `id`; `vehicle_identifier?`; `make_model?`; `color?`; timestamps | Provides stable vehicle context for trips and found items. |
 | `Trip` | `id`; `passenger_id`; `vehicle_id?`; `started_at`; `ended_at?`; `origin?`; `destination?`; timestamps | `passenger_id -> User.id`; `vehicle_id -> Vehicle.id`; `ended_at >= started_at`. |
 | `ItemCategory` | `id`; unique `code`; `title`; `is_active`; timestamps | Shared category codes make passenger and driver observations comparable. |
@@ -35,7 +35,7 @@ The initial role set is `PASSENGER` and `SUPPORT_AGENT`. A supervisor or adminis
 | `CaseAssignment` | `id`; `case_id`; `agent_id`; `assigned_by_id?`; `assigned_at`; `ended_at?`; `end_reason?`; `transfer_reason?`; `created_at` | At most one open assignment per case (`ended_at IS NULL`). Closed periods are immutable. |
 | `Message` | `id`; `case_id`; `sequence_no`; `sender_type`; `sender_user_id?`; `client_message_id?`; `reply_to_message_id?`; `reservation_id?`; `system_event_type?`; `body`; `delivery_state`; `completed_at?`; `created_at` | `sender_type` is `PASSENGER`, `AGENT`, `AI`, or `SYSTEM`; `delivery_state` is `PENDING`, `COMPLETED`, `FAILED`, or `CANCELLED`; human messages require `sender_user_id`; AI/system messages have null `sender_user_id`. |
 | `InternalNote` | `id`; `case_id`; `author_agent_id`; `body`; `created_at`; `updated_at` | Separate from passenger messages. No passenger-facing endpoint or DTO. |
-| `CaseEvent` | `id`; `case_id`; `actor_type`; `actor_user_id?`; `event_type`; `assignment_id?`; `reservation_id?`; `message_id?`; `operation_id`; `occurred_at`; `metadata` JSONB | Append-only. `metadata` is non-secret and schema-versioned. |
+| `CaseEvent` | `id`; `case_id`; `actor_type`; `actor_user_id?`; `event_type`; `assignment_id?`; `reservation_id?`; `message_id?`; `operation_id`; `occurred_at`; `metadata` JSONB | Append-only. `actor_type` is the event actor (distinct from `message_sender_type`). `metadata` is allow-listed and schema-versioned (D-022 baseline: `schema_version` only when present); never contains secrets, internal-note bodies, driver-private fields, or unnecessary PII. |
 | `ModelRun` | `id`; `case_id`; `purpose`; `trigger_message_id?`; `response_message_id?`; unique `request_key`; `attempt_no`; `status`; `source_version`; `generation?`; `provider?`; `model_name?`; `started_at?`; `first_chunk_at?`; `finished_at?`; `input_tokens?`; `output_tokens?`; `error_code?`; `created_at` | `status` is `QUEUED`, `RUNNING`, `COMPLETED`, `STOPPED`, or `FAILED`. Durable state supports restart recovery. |
 | `ChatSummary` | `id`; `case_id`; unique `run_id`; `source_version`; `generated_text`; `edited_text?`; `review_status`; `edited_by_id?`; `reviewed_by_id?`; `reviewed_at?`; `revision`; timestamps | `review_status` is `DRAFT`, `APPROVED`, or `REJECTED`. A summary is published only from a successful matching run and source version. |
 | `FoundItem` | `id`; `vehicle_id?`; `category_id`; `title`; `attributes` JSONB; `found_at`; `storage_location?`; `merged_into_id?`; `review_required`; `withdrawn_at?`; `version`; timestamps | `merged_into_id -> FoundItem.id`; no self-merge; availability is derived from reservations and eligibility. |

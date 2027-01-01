@@ -97,8 +97,8 @@ The exact meaning of delivery and whether proof is required remain open in D-007
 
 ### 4.1 Identity and access
 
-- Users authenticate with a normalized unique email and password; email is the canonical authentication identifier pending confirmation in D-011.
-- Roles are `PASSENGER` and `SUPPORT_AGENT`.
+- Users authenticate with a normalized unique email and password; email is the canonical authentication identifier pending confirmation in D-011, and the deterministic normalization rule is proposed in that decision.
+- Roles are `PASSENGER` and `SUPPORT_AGENT` (D-022 vocabulary baseline; supervisor/workload policy remains open in D-019).
 - Passengers access only their own trips, cases, messages, events, reservations, and receipts.
 - Support agents require the support role and, for owner-only operations, the current open case assignment.
 - Cross-passenger object access returns `404` where existence is sensitive.
@@ -190,6 +190,7 @@ The following decisions require explicit approval and are not silently resolved 
 - D-007: meaning of delivery and proof.
 - D-008: delivery receipt replay after access changes.
 - D-010: refresh-token scheme.
+- D-011: authentication identifier and email normalization.
 - D-013: AI context and prompt retention.
 - D-014: SSE scope and reconnect semantics.
 - D-015: transactional outbox.
@@ -197,6 +198,8 @@ The following decisions require explicit approval and are not silently resolved 
 - D-017: optimistic concurrency and stale clients.
 - D-018: case lifecycle, duplicate cases, and reopening.
 - D-019: support-agent workload and supervisor role.
+- D-022: canonical role, status, and field vocabulary.
 - D-025: deployment and operations documentation.
+- D-026: match requirement for reservation.
 
 See [decision-register.md](decision-register.md) for status, alternatives, recommendations, and impacted documents.

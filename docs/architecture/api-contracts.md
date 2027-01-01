@@ -1,6 +1,6 @@
 # API Contracts
 
-**Status:** Consolidation baseline for version 1; product decisions linked to [decision-register.md](decision-register.md) remain unapproved
+**Status:** Consolidation baseline for version 1; product and architecture decisions linked to [decision-register.md](decision-register.md) remain unapproved, including the D-011 email-normalization baseline and D-022 vocabulary baseline
 **Authority:** This is the single API-contract document. JSON is UTF-8; timestamps are ISO-8601 UTC. All protected routes require a bearer access token.
 
 ## 1. Common conventions
@@ -39,6 +39,8 @@ UserPublic = {
   is_active: boolean
 }
 ```
+
+`email` is the canonical normalized authentication identifier proposed in D-011; the baseline has no `username` field. `role` values are the D-022 vocabulary baseline.
 
 ### Case
 
@@ -86,6 +88,25 @@ Message = {
 ```
 
 Passenger views exclude internal fields and agent-only delivery details.
+
+### CaseEvent
+
+```text
+CaseEventPublic = {
+  id: UUID,
+  case_id: UUID,
+  actor_type: PASSENGER | AGENT | AI | SYSTEM,
+  event_type: CASE_CREATED | ASSIGNED | TRANSFERRED | STATUS_CHANGED |
+              RESERVATION_CREATED | RESERVATION_CANCELLED | DELIVERY_COMPLETED |
+              MESSAGE_ADDED | DRIVER_REPORT_LINKED | CASE_CLOSED,
+  occurred_at: datetime,
+  metadata?: { schema_version: integer }  // see D22-02 baseline
+}
+```
+
+`actor_type` identifies the event actor (audit concept) and is distinct from `message_sender_type` (message author). Both share current baseline values but are separate D-022 vocabularies; `AGENT` is valid here, `SUPPORT_AGENT` is a user role only.
+
+`metadata` baseline (D-022, Option B, deferred event-specific schemas): optional; when present it is an allow-listed object containing only `schema_version` (integer, currently `1`) and no other keys. Producers must not emit undocumented keys; for `schema_version: 1` unknown keys are invalid. Event-specific keys are deferred and require a reviewed contract amendment defining key names, types, applicable event types, and privacy classification. `metadata` must never contain internal-note bodies, driver-private fields, credentials/tokens/passwords, raw prompt/model secrets, or unnecessary personal information. Agents receive the same allow-listed event schema; additional operational fields require an explicit contract change.
 
 ### InternalNote
 
@@ -190,7 +211,7 @@ The receipt is minimal. Access after ownership changes follows D-008. Delivery p
 
 | Method and path | Request | Response | Auth and policy |
 |---|---|---|---|
-| `POST /api/v1/auth/login` | `{ email, password }` | `200 { access_token, token_type, expires_in, user }` | Public; `401` generic invalid credentials. |
+| `POST /api/v1/auth/login` | `{ email, password }` | `200 { access_token, token_type, expires_in, user }` | Public; email normalized per D-011. After login processing begins, malformed/unnormalizable email, unknown email, wrong password, and disabled account return the same generic `401` (no account-existence signal). Request-shape validation before credential authentication (e.g. malformed JSON/wrong field types) may return `400` but must not perform account lookup or disclose account state. |
 | `POST /api/v1/auth/refresh` | Refresh credential per D-010 | `200 token response` | Refresh scheme is unresolved; see D-010. |
 | `GET /api/v1/me` | — | `200 UserPublic` | Any authenticated user; no secrets. |
 | `GET /api/v1/trips` | Pagination | `200 { items: TripSummary[], next_cursor? }` | Passenger sees own trips; agents only through an authorized case workflow. |
@@ -213,7 +234,7 @@ The receipt is minimal. Access after ownership changes follows D-008. Delivery p
 | `POST /api/v1/support/found-items/{found_item_id}/driver-reports:merge` | `{ report_ids: UUID[] }` + `Idempotency-Key` | `200 { item, reports }` | Support agent; link-only merge; all-or-nothing; conflicting links return `409 REPORT_ALREADY_LINKED`. |
 | `GET /api/v1/support/found-items` | Filters and cursor | `200 { items: FoundItemSupport[], next_cursor? }` | Support agent. |
 | `POST /api/v1/support/cases/{case_id}/matches` | `{ found_item_id }` + `Idempotency-Key` | `201 CaseItemMatch` | Current case owner; creates a `CANDIDATE` match. |
-| `PATCH /api/v1/support/case-item-matches/{match_id}` | `{ status: CONFIRMED | REJECTED, reason?, expected_version? }` | `200 CaseItemMatch` | Current case owner; records the comparison decision. |
+| `PATCH /api/v1/support/case-item-matches/{match_id}` | `{ status: CONFIRMED \| REJECTED, reason?, expected_version? }` | `200 CaseItemMatch` | Current case owner; records the comparison decision. |
 | `POST /api/v1/support/cases/{case_id}/reservations` | `{ found_item_id, match_id?, reserve_reason }` + `Idempotency-Key` | `201 Reservation` | Current owner; unique active reservation enforced in PostgreSQL. |
 | `POST /api/v1/support/reservations/{reservation_id}/cancel` | `{ reason }` + `Idempotency-Key` | `200 Reservation` | Current case owner; non-empty reason; targets the specified reservation. |
 | `POST /api/v1/support/reservations/{reservation_id}/deliver` | `{ delivered_at?, expected_version? }` + `Idempotency-Key` | `200 { reservation, item, case, confirmation_message, receipt }` | Current owner; atomic delivery transaction; receipt replay follows D-008. |
@@ -250,6 +271,7 @@ Validation errors must not echo secrets or private data. Conflict responses may 
 ## 6. Authentication and authorization
 
 - Use short-lived bearer access tokens and the refresh strategy selected in D-010.
+- Normalize `email` with the single deterministic rule proposed in D-011 on every create/update path, uniqueness check, and login lookup. The baseline exposes no `username` field or dual-identifier login endpoint.
 - Validate signature, allowed algorithm, issuer, audience, expiry, not-before, and issued-at claims.
 - Load the current user and verify the account is active; do not rely solely on a role embedded in a stale token.
 - Apply object-level authorization in the service/query layer. Never trust a client-supplied passenger ID, agent ID, role, or ownership claim.

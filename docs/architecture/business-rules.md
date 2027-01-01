@@ -3,6 +3,12 @@
 **Status:** Consolidation baseline; unresolved product choices are linked to [decision-register.md](decision-register.md)
 **Authority:** These are domain invariants. Services validate intent; PostgreSQL constraints and transactions close race windows.
 
+## Identity and vocabulary
+
+1. The canonical authentication identity is normalized unique `email` pending D-011; `users.email` stores only the D-011 canonical normalized ASCII form, no active `username` field exists, and the PostgreSQL unique constraint is authoritative. The shared application normalizer enforces the full D-011 rule; the DB `lower(email)` check is only a storage invariant.
+2. User roles, status values, sender/actor types, event types, and canonical field names follow the D-022 vocabulary baseline. PostgreSQL `CHECK` constraints reject values outside that baseline.
+3. D-022 fixes names and baseline value sets only; it does not decide reservation expiry (D-005), owner-pointer semantics (D-009), case lifecycle/reopening (D-018), future roles/workload (D-019), schema approval (D-021), match-required reservation policy (D-026), or the identifier choice/normalization (D-011).
+
 ## Case ownership
 
 1. A case has at most one current support owner. PostgreSQL enforces at most one open `case_assignments` row per case with a partial unique index on `case_id WHERE ended_at IS NULL`.

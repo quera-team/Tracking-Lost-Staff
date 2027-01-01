@@ -8,6 +8,8 @@ AI tests must run with no API key, network access, or live provider. Inject an `
 ## 1. Unit tests
 
 - Pydantic request validation, normalization, and response privacy filtering.
+- Deterministic email normalization tests for trim/case/NFC/IDNA mapping, rejected malformed inputs, control characters, embedded whitespace, empty/hyphen-edge labels, Unicode local-part rejection, and length bounds (D-011).
+- Vocabulary validation tests for all D-022 role/status/type values and archived-alias rejection in active schemas and DTOs.
 - Case state transition table and role/object permission policy, including wrong passenger and former agent.
 - Idempotency behavior: same key/same body replay; same key/different body conflict; scope isolation across actors and operations.
 - Message lifecycle: `PENDING`, `COMPLETED`, `FAILED`, and `CANCELLED`; no partial AI completion.
@@ -23,6 +25,8 @@ Unit tests use repository/service fakes for decisions and do not claim to valida
 Run against PostgreSQL (prefer a disposable container or database matching the production major version), with migrations applied from a clean schema. SQLite is useful for fast non-concurrency tests but cannot validate PostgreSQL partial indexes, locking, or transaction behavior.
 
 - CRUD and FK behavior for users, vehicles, trips, categories, cases, assignments, messages, notes, reports, items, matches, reservations, events, model runs, summaries, and idempotency records.
+- Normalized-email uniqueness in PostgreSQL: inputs differing only by trim, case, NFC, or IDNA mapping cannot create two accounts; concurrent duplicate inserts yield one success and a constraint failure for the loser.
+- Out-of-vocabulary role, status, priority, sender-type, delivery-state, actor-type, and event-type values are rejected by PostgreSQL `CHECK` constraints for every D-022 vocabulary column.
 - Passenger object-level access returns `404` and never exposes another passenger's fields.
 - Case creation, initial message, and event commit together; database failure rolls back all three.
 - Unique driver tracking code and all-or-nothing report linking or merge.
@@ -96,3 +100,5 @@ The suite must prove:
 - Restart recovery does not duplicate work or mark partial AI output complete.
 - Stale frontend responses and stale writes cannot overwrite newer server state.
 - AI tests complete offline with credentials removed.
+- Authentication email normalization is deterministic, duplicate canonical identities are rejected by PostgreSQL, and malformed/unknown/wrong-password/disabled login responses are indistinguishable.
+- Every D-022 vocabulary-backed column rejects out-of-vocabulary values at the database layer.
