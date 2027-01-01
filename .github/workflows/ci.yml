@@ -24,21 +24,19 @@ jobs:
 
     services:
       postgres:
-        image: postgres:18
+
+        image: postgres:17
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: tracking_lost_staff_test
+          POSTGRES_USER: lostfound
+          POSTGRES_PASSWORD: lostfound_ci
+          POSTGRES_DB: lostfound
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
+          --health-cmd "pg_isready -U lostfound -d lostfound"
+          --health-interval 5s
           --health-timeout 5s
-          --health-retries 5
-
-    env:
-      TEST_DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/tracking_lost_staff_test
+          --health-retries 10
 
     steps:
       - name: Check out repository
@@ -85,6 +83,8 @@ jobs:
       - name: Run pytest
         if: steps.detect-tests.outputs.present == 'true'
         working-directory: backend
+        env:
+          DATABASE_URL: postgresql+asyncpg://lostfound:lostfound_ci@127.0.0.1:5432/lostfound
         run: uv run --no-sync pytest -q
 
       - name: Report missing tests

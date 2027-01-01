@@ -60,5 +60,5 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     """Load settings from the process environment."""
-
     return Settings()  # type: ignore[call-arg]
+
