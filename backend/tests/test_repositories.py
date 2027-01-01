@@ -5,16 +5,6 @@ import uuid
 from datetime import timedelta
 
 import pytest
-from app.models import Case, ItemCategory, Trip, User
-from app.modules.cases.models import CasePriority, CaseStatus
-from app.modules.cases.repository import CaseRepository
-from app.modules.identity.models import UserRole
-from app.modules.identity.repository import (
-    DuplicateUserError,
-    ItemCategoryRepository,
-    TripRepository,
-    UserRepository,
-)
 from factories import STARTED, add, make_case, make_user
 from sqlalchemy import delete, func, select
 from sqlalchemy.engine import URL
@@ -25,6 +15,17 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 from sqlalchemy.pool import NullPool
+
+from app.models import Case, ItemCategory, Trip, User
+from app.modules.cases.models import CasePriority, CaseStatus
+from app.modules.cases.repository import CaseRepository
+from app.modules.identity.models import UserRole
+from app.modules.identity.repository import (
+    DuplicateUserError,
+    ItemCategoryRepository,
+    TripRepository,
+    UserRepository,
+)
 
 pytestmark = pytest.mark.anyio
 

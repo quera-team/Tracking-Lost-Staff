@@ -1,6 +1,7 @@
 """Deterministic D-011 email normalization tests."""
 
 import pytest
+
 from app.modules.auth.email_normalization import (
     EmailNormalizationError,
     normalize_email,

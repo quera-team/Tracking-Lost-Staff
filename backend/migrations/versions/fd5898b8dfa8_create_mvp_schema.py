@@ -6,8 +6,9 @@ Create Date: 2027-01-01 12:23:51.930759
 """
 
 import sqlalchemy as sa
-from alembic import op
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision: str = "fd5898b8dfa8"
 down_revision: str | None = None

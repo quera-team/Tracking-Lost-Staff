@@ -2,9 +2,10 @@
 
 from datetime import UTC, datetime
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.models import Case, ItemCategory, User
 from app.modules.identity.models import UserRole
-from sqlalchemy.ext.asyncio import AsyncSession
 
 STARTED = datetime(2027, 1, 1, 19, 0, tzinfo=UTC)
 

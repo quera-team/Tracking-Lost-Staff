@@ -3,13 +3,14 @@
 from datetime import timedelta
 
 import pytest
-from app.models import Case, ItemCategory, Trip, User, Vehicle
-from app.modules.cases.models import CaseStatus
 from factories import STARTED, add, make_case, make_user
 from sqlalchemy import delete, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+
+from app.models import Case, ItemCategory, Trip, User, Vehicle
+from app.modules.cases.models import CaseStatus
 
 pytestmark = pytest.mark.anyio
 

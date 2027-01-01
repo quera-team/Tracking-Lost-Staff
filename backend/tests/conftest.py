@@ -10,15 +10,7 @@ from pathlib import Path
 from typing import Annotated
 
 import pytest
-from alembic import command
 from alembic.config import Config
-from app.core.config import Settings, get_settings
-from app.factory import create_app
-from app.models import User, UserRole
-from app.modules.auth.dependencies import require_support_agent
-from app.modules.auth.schemas import UserPublic
-from app.modules.auth.security import PasswordService
-from app.modules.identity.models import ItemCategory, Trip, Vehicle
 from factories import STARTED, add, make_user
 from fastapi import Depends
 from fastapi.testclient import TestClient
@@ -28,6 +20,14 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
+from alembic import command
+from app.core.config import Settings, get_settings
+from app.factory import create_app
+from app.models import User, UserRole
+from app.modules.auth.dependencies import require_support_agent
+from app.modules.auth.schemas import UserPublic
+from app.modules.auth.security import PasswordService
+from app.modules.identity.models import ItemCategory, Trip, Vehicle
 from tests.support import (
     database_url,
     insert_user,

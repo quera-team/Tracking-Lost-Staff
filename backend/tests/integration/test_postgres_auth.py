@@ -6,15 +6,16 @@ import uuid
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import insert as sa_insert
+from sqlalchemy.exc import DataError, IntegrityError
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
 from app.core.config import Settings
 from app.core.errors import AppError
 from app.models.user import User, UserRole
 from app.modules.auth.rate_limit import InMemoryRateLimiter
 from app.modules.auth.security import PasswordService, TokenService
 from app.modules.auth.service import AuthService, RefreshResult
-from sqlalchemy import insert as sa_insert
-from sqlalchemy.exc import DataError, IntegrityError
-from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from tests.support import execute_sql, fetch_all, insert_user
 
 

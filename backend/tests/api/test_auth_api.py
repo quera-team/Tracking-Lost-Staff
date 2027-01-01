@@ -10,11 +10,12 @@ from typing import Any
 
 import jwt
 import pytest
+from fastapi.testclient import TestClient
+
 from app.core.config import Settings
 from app.factory import create_app
 from app.models.user import UserRole
 from app.modules.auth.security import TokenService
-from fastapi.testclient import TestClient
 from tests.support import execute_sql, fetch_all
 
 API_PREFIX = "/api/v1"
