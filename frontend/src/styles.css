@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@source "./";
+
+@theme {
+  --font-sans: "Vazirmatn Variable", Tahoma, sans-serif;
+  --color-ink: #142e34;
+  --color-brand: #073e40;
+  --color-action: #08766b;
+  --color-muted: #50636c;
+  --color-paper: #f5f8f8;
+  --color-line: #d7e2e2;
+  --color-mint: #ddf5ef;
+  --color-danger: #ac302f;
+  --color-amber-ink: #854706;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-ink leading-relaxed lg:bg-paper;
+    overflow-wrap: anywhere;
+  }
+  h1 {
+    @apply text-[1.55rem] font-bold lg:text-[1.75rem];
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 3px;
+  }
+  h1:focus {
+    outline: none;
+  }
+  input,
+  select,
+  textarea {
+    @apply block w-full rounded-xl border border-[#859b9e] bg-white px-3.5 py-3 text-base text-ink;
+    min-height: 52px;
+  }
+  button:enabled,
+  select:enabled {
+    cursor: pointer;
+  }
+  input:focus,
+  textarea:focus,
+  select:focus {
+    @apply border-action ring-1 ring-action outline-none;
+  }
+  [aria-invalid="true"] {
+    @apply border-danger ring-1 ring-danger;
+  }
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-muted;
+  }
+  :disabled {
+    cursor: default;
+    opacity: 0.65;
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-[590px] px-5 lg:max-w-[1140px];
+  }
+  .primary,
+  .secondary,
+  .subtle {
+    @apply inline-flex min-h-[50px] items-center justify-center rounded-xl px-5 py-2 text-center font-bold transition-colors motion-reduce:transition-none;
+  }
+  .primary {
+    @apply bg-action text-white enabled:hover:bg-brand;
+  }
+  .secondary {
+    @apply border border-action bg-white text-action enabled:hover:bg-mint;
+  }
+  .subtle {
+    @apply bg-paper text-action enabled:hover:bg-mint;
+  }
+  .link {
+    @apply min-h-11 px-1 text-sm font-bold text-action enabled:hover:underline;
+  }
+  .badge {
+    @apply inline-flex items-center justify-center rounded-[9px] bg-mint px-3 py-1 text-[0.825rem] font-medium text-brand;
+  }
+  .panel {
+    @apply lg:rounded-[20px] lg:bg-white lg:p-9;
+  }
+  .field {
+    @apply mb-1.5 block text-sm font-medium;
+  }
+}
