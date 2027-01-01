@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Annotated
 
 import pytest
+from alembic import command
 from alembic.config import Config
-from factories import STARTED, add, make_user
 from fastapi import Depends
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -20,14 +20,13 @@ from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from alembic import command
-from app.core.config import Settings, get_settings
+from app.core.config import Settings
 from app.factory import create_app
-from app.models import User, UserRole
+from app.models import ItemCategory, Trip, User, UserRole, Vehicle
 from app.modules.auth.dependencies import require_support_agent
 from app.modules.auth.schemas import UserPublic
 from app.modules.auth.security import PasswordService
-from app.modules.identity.models import ItemCategory, Trip, Vehicle
+from tests.factories import STARTED, add, make_user
 from tests.support import (
     database_url,
     insert_user,
@@ -53,10 +52,12 @@ class MutableClock:
 
 
 @pytest.fixture(scope="session")
-def postgres_url() -> str:
-    url = database_url()
-    prepare_database(url)
-    return url
+def postgres_url() -> Iterator[str]:
+    """Disposable session database built by Alembic, dropped at session end."""
+    with temporary_database() as url:
+        rendered = url.render_as_string(hide_password=False)
+        prepare_database(rendered)
+        yield rendered
 
 
 @pytest.fixture
@@ -161,14 +162,18 @@ async def _run_admin(url: URL, statement: str) -> None:
 
 @contextmanager
 def temporary_database() -> Iterator[URL]:
-    """Create a uniquely named empty database and drop it afterwards."""
-    admin_url = make_url(get_settings().database_url.get_secret_value())
+    """Create a uniquely named empty database and drop it afterwards.
+
+    Admin commands run against the server maintenance database ``postgres``,
+    so a disposable or non-existent test database name never blocks setup.
+    """
+    server_url = make_url(database_url()).set(database="postgres")
     name = f"test_{uuid.uuid4().hex}"
-    asyncio.run(_run_admin(admin_url, f'CREATE DATABASE "{name}"'))
+    asyncio.run(_run_admin(server_url, f'CREATE DATABASE "{name}"'))
     try:
-        yield admin_url.set(database=name)
+        yield server_url.set(database=name)
     finally:
-        asyncio.run(_run_admin(admin_url, f'DROP DATABASE "{name}" WITH (FORCE)'))
+        asyncio.run(_run_admin(server_url, f'DROP DATABASE "{name}" WITH (FORCE)'))
 
 
 def alembic_config(url: URL) -> Config:

@@ -8,9 +8,8 @@ Create Date: 2027-01-01
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
-
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 revision: str = "0001_initial_identity_auth"
 down_revision: str | Sequence[str] | None = None
@@ -21,7 +20,12 @@ depends_on: str | Sequence[str] | None = None
 def upgrade() -> None:
     op.create_table(
         "users",
-        sa.Column("id", postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column(
+            "id",
+            sa.Uuid(),
+            server_default=sa.text("gen_random_uuid()"),
+            nullable=False,
+        ),
         sa.Column("email", sa.String(length=254), nullable=False),
         sa.Column("display_name", sa.String(length=255), nullable=False),
         sa.Column("password_hash", sa.String(length=255), nullable=False),
@@ -49,21 +53,22 @@ def upgrade() -> None:
             nullable=False,
             server_default=sa.text("now()"),
         ),
-        sa.CheckConstraint("email = lower(email)", name="email_lowercase"),
         sa.CheckConstraint(
-            "char_length(email) <= 254",
-            name="email_length",
+            "email = lower(email)", name=op.f("ck_users_email_lowercase")
+        ),
+        sa.CheckConstraint(
+            "char_length(email) <= 254", name=op.f("ck_users_email_length")
         ),
         sa.CheckConstraint(
             "role IN ('PASSENGER', 'SUPPORT_AGENT')",
-            name="role",
+            name=op.f("ck_users_role"),
         ),
         sa.CheckConstraint(
             "char_length(password_hash) > 0",
-            name="password_hash_nonempty",
+            name=op.f("ck_users_password_hash_nonempty"),
         ),
-        sa.PrimaryKeyConstraint("id", name="pk_users"),
-        sa.UniqueConstraint("email", name="uq_users_email"),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_users")),
+        sa.UniqueConstraint("email", name=op.f("uq_users_email")),
     )
 
     op.create_table(
@@ -83,32 +88,32 @@ def upgrade() -> None:
         sa.Column("revocation_reason", sa.String(length=32), nullable=True),
         sa.CheckConstraint(
             "char_length(token_hash) = 64",
-            name="token_hash_length",
+            name=op.f("ck_refresh_sessions_token_hash_length"),
         ),
         sa.CheckConstraint(
             "token_hash ~ '^[0-9a-f]{64}$'",
-            name="token_hash_hex",
+            name=op.f("ck_refresh_sessions_token_hash_hex"),
         ),
         sa.CheckConstraint(
             "expires_at > created_at",
-            name="expires_after_created",
+            name=op.f("ck_refresh_sessions_expires_after_created"),
         ),
         sa.CheckConstraint(
             "(revoked_at IS NULL AND revocation_reason IS NULL) OR "
             "(revoked_at IS NOT NULL AND revocation_reason IS NOT NULL "
             "AND revocation_reason IN ('ROTATED', 'REUSE_DETECTED', 'LOGOUT'))",
-            name="revocation_state",
+            name=op.f("ck_refresh_sessions_revocation_state"),
         ),
         sa.ForeignKeyConstraint(
             ["user_id"],
             ["users.id"],
-            name="fk_refresh_sessions_user_id_users",
+            name=op.f("fk_refresh_sessions_user_id_users"),
             ondelete="RESTRICT",
         ),
-        sa.PrimaryKeyConstraint("id", name="pk_refresh_sessions"),
+        sa.PrimaryKeyConstraint("id", name=op.f("pk_refresh_sessions")),
         sa.UniqueConstraint(
             "token_hash",
-            name="uq_refresh_sessions_token_hash",
+            name=op.f("uq_refresh_sessions_token_hash"),
         ),
     )
     op.create_index(

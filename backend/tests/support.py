@@ -20,9 +20,19 @@ DEFAULT_TEST_DATABASE_URL = (
 
 
 def database_url() -> str:
-    """Return the disposable PostgreSQL URL used by the test suite."""
+    """Return a PostgreSQL URL on the server used to create test databases.
 
-    return os.environ.get("TEST_DATABASE_URL", DEFAULT_TEST_DATABASE_URL)
+    ``TEST_DATABASE_URL`` takes precedence, then ``DATABASE_URL`` (so CI and
+    local ``.env`` setups work without extra configuration). Tests create and
+    drop their own uniquely named temporary databases and never truncate or
+    reset the configured database's schema.
+    """
+
+    return (
+        os.environ.get("TEST_DATABASE_URL")
+        or os.environ.get("DATABASE_URL")
+        or DEFAULT_TEST_DATABASE_URL
+    )
 
 
 async def _reset_schema(url: str) -> None:
@@ -62,7 +72,10 @@ async def _truncate(url: str) -> None:
     try:
         async with engine.begin() as connection:
             await connection.execute(
-                text("TRUNCATE TABLE refresh_sessions, users RESTART IDENTITY CASCADE")
+                text(
+                    "TRUNCATE TABLE refresh_sessions, cases, trips, users, "
+                    "vehicles, item_categories RESTART IDENTITY CASCADE"
+                )
             )
     finally:
         await engine.dispose()

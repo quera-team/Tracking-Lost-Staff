@@ -1,24 +1,29 @@
 """Environment-backed application settings.
 
-Secrets are supplied through environment variables and are never read from a
-checked-in file. Production deployments must provide ``JWT_SECRET_KEY``.
+Secrets are supplied through environment variables or an untracked local
+``.env`` file. Production deployments must provide ``JWT_SECRET_KEY``.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+BACKEND_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
     """Runtime configuration for the backend."""
 
     model_config = SettingsConfigDict(
-        env_file=None,
+        env_file=(REPOSITORY_ROOT / ".env", BACKEND_ROOT / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        hide_input_in_errors=True,
     )
 
     app_name: str = "Tracking Lost Staff"

@@ -4,8 +4,8 @@ from datetime import UTC, datetime
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Case, ItemCategory, User
-from app.modules.identity.models import UserRole
+from app.models import Case, ItemCategory, User, UserRole
+from app.modules.auth.email_normalization import normalize_email
 
 STARTED = datetime(2027, 1, 1, 19, 0, tzinfo=UTC)
 
@@ -13,12 +13,13 @@ STARTED = datetime(2027, 1, 1, 19, 0, tzinfo=UTC)
 def make_user(name: str, role: UserRole = UserRole.PASSENGER, **overrides) -> User:
     values = {
         "email": f"{name}@example.com",
-        "username": name,
         "display_name": name,
         "password_hash": "not-a-real-hash",
-        "role": role,
+        "role": role.value if isinstance(role, UserRole) else role,
     }
-    return User(**(values | overrides))
+    merged = values | overrides
+    merged["email"] = normalize_email(merged["email"])
+    return User(**merged)
 
 
 async def add(session: AsyncSession, *rows: object) -> None:

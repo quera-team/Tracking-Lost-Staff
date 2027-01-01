@@ -5,20 +5,19 @@ Repositories flush but never commit: the calling service owns the transaction.
 
 import uuid
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.identity.models import (
-    ItemCategory,
-    Trip,
-    User,
-    normalize_login_identifier,
+from app.modules.auth.email_normalization import (
+    EmailNormalizationError,
+    normalize_email,
 )
+from app.modules.identity.models import ItemCategory, Trip, User
 
 
 class DuplicateUserError(Exception):
-    """The email or username already belongs to another user."""
+    """The canonical email already belongs to another user."""
 
 
 class UserRepository:
@@ -33,7 +32,7 @@ class UserRepository:
                 self._session.add(user)
         except IntegrityError as error:
             message = str(error.orig)
-            if "uq_users_email" in message or "uq_users_username" in message:
+            if "uq_users_email" in message:
                 # "from None" keeps the email in the SQL parameters out of logs.
                 raise DuplicateUserError from None
             raise
@@ -43,16 +42,17 @@ class UserRepository:
         return await self._session.get(User, user_id)
 
     async def get_by_login(self, identifier: str) -> User | None:
-        """Find a user by email or username.
+        """Find a user by canonical normalized email (D-011).
 
+        Malformed identifiers return ``None`` without hitting the database.
         Inactive users are returned too; the service must check ``is_active``.
         """
-        value = normalize_login_identifier(identifier)
-        if "\x00" in value:  # PostgreSQL text cannot hold NUL and would raise.
+        try:
+            canonical_email = normalize_email(identifier)
+        except EmailNormalizationError:
             return None
-        # Emails contain "@" and usernames cannot, so at most one row matches.
         return await self._session.scalar(
-            select(User).where(or_(User.email == value, User.username == value))
+            select(User).where(User.email == canonical_email)
         )
 
 
