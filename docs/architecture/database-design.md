@@ -1,6 +1,6 @@
 # Database Design
 
-**Status:** Consolidation baseline using the Issue #11 17-table model; schema approval remains pending D-021
+**Status:** Consolidation baseline using the Issue #11 17-table model; schema approval remains pending D-021; authentication-identifier and vocabulary baselines remain pending D-011 and D-022; approved decisions are listed in [decision-register.md](decision-register.md) § Approval log
 **Authority:** This is the single database-design document. PostgreSQL is the source of truth for workflow state and concurrency guarantees.
 
 ## 1. Modeling rules
@@ -39,6 +39,8 @@ The baseline contains 17 tables. Routine `created_at` and `updated_at` columns a
 
 ## 3. Canonical vocabulary
 
+The vocabulary below is the baseline used consistently by the canonical documents, but it is not approved until D-022 is `APPROVED`; the `email` identifier remains pending D-011.
+
 - `user_role`: `PASSENGER`, `SUPPORT_AGENT`
 - `case_status`: `AI_ACTIVE`, `WAITING_FOR_AGENT`, `IN_PROGRESS`, `CLOSED`
 - `case_priority`: `NORMAL`, `HIGH`, `URGENT`
@@ -53,6 +55,10 @@ The baseline contains 17 tables. Routine `created_at` and `updated_at` columns a
 - `item_event_type`: `ITEM_CREATED`, `REPORT_LINKED`, `REPORT_UNLINKED`, `ITEMS_MERGED`, `ITEM_WITHDRAWN`, `ITEM_REVIEW_UPDATED`
 
 The canonical names are `email`, `assigned_agent_id`, `found_item_id`, `case_assignments`, `case_item_matches`, `item_events`, and `idempotency_records`. Historical aliases such as `username`, `current_operator_id`, `item_id`, `operation_requests`, and `OPERATOR` are not active schema names.
+
+### 3.1 Identity normalization baseline (pending D-011)
+
+The proposed authentication identifier is the canonical normalized `email` defined in [D-011](decision-register.md#d-011--authentication-identifier). `users.email` stores only the canonical normalized value; there is no canonical `username` column. Normalization, validation bounds, and login/security behavior are specified in D-011 and must not be reimplemented differently by modules. PostgreSQL enforces uniqueness on the stored canonical value; application pre-checks are not sufficient.
 
 ## 4. Entity relationships
 
@@ -88,7 +94,7 @@ erDiagram
 
 ### 5.1 Identity and trips
 
-- `users`: unique index on normalized `email`; check `role IN ('PASSENGER', 'SUPPORT_AGENT')`; `password_hash` is never null for active credential accounts.
+- `users`: unique constraint on stored canonical `email` (the D-011-normalized ASCII form); check `email = lower(email)` as a storage invariant (not a substitute for full D-011 normalization). Check `role IN ('PASSENGER', 'SUPPORT_AGENT')` (D-022). `password_hash` is never null for active credential accounts.
 - `trips`: unique `(id, passenger_id)` for composite references; index `(passenger_id, started_at DESC)`; check `ended_at IS NULL OR ended_at >= started_at`; FK `passenger_id` uses `ON DELETE RESTRICT`.
 - `vehicles`: unique `vehicle_identifier` where non-null if the identifier is stable.
 - `item_categories`: unique `code`.
@@ -96,33 +102,33 @@ erDiagram
 ### 5.2 Cases and assignments
 
 - `cases`: unique `case_number`; composite FK `(trip_id, passenger_id) -> trips(id, passenger_id)`; indexes `(passenger_id, updated_at DESC)`, `(status, priority, created_at)`, and `(assigned_agent_id, status)`.
-- `cases` check: `assigned_agent_id` is null outside `IN_PROGRESS` and non-null in `IN_PROGRESS`. A deferred trigger or constraint verifies equality with the one open assignment at commit.
-- `case_assignments`: partial unique index `UNIQUE(case_id) WHERE ended_at IS NULL`; index `(agent_id, assigned_at DESC)`; check `ended_at IS NULL OR ended_at >= assigned_at`; `ended_at` and `end_reason` are both null or both present.
+- `cases` checks: `status IN ('AI_ACTIVE', 'WAITING_FOR_AGENT', 'IN_PROGRESS', 'CLOSED')`; `priority IN ('NORMAL', 'HIGH', 'URGENT')`; `assigned_agent_id` is null outside `IN_PROGRESS` and non-null in `IN_PROGRESS`. A deferred trigger or constraint verifies equality with the one open assignment at commit.
+- `case_assignments`: partial unique index `UNIQUE(case_id) WHERE ended_at IS NULL`; index `(agent_id, assigned_at DESC)`; check `ended_at IS NULL OR ended_at >= assigned_at`; `ended_at` and `end_reason` are both null or both present. `end_reason` has no D-022 vocabulary/check in the baseline (no approved enum); if a controlled vocabulary is introduced it requires a D-022 amendment/successor decision and an explicit CHECK.
 - Closed assignment periods are immutable. History rows cannot be deleted by the application role.
 
 ### 5.3 Conversation and AI
 
 - `messages`: unique `(case_id, sequence_no)`; unique `(case_id, sender_user_id, client_message_id)` where `client_message_id IS NOT NULL`; composite FK for `reply_to_message_id` within the same case; index `(case_id, created_at, id)`.
-- `messages` check: `sender_user_id` is required for `PASSENGER` and `AGENT`, and null for `AI` and `SYSTEM`; `completed_at` is set only for `COMPLETED`.
+- `messages` checks: `sender_type IN ('PASSENGER', 'AGENT', 'AI', 'SYSTEM')`; `delivery_state IN ('PENDING', 'COMPLETED', 'FAILED', 'CANCELLED')`; `sender_user_id` is required for `PASSENGER` and `AGENT`, and null for `AI` and `SYSTEM`; `completed_at` is set only for `COMPLETED`.
 - `internal_notes`: index `(case_id, created_at)`; no passenger-facing query path.
-- `case_events`: index `(case_id, occurred_at, id)`; append-only; `metadata` must not contain secrets, internal-note bodies, or driver-private fields.
-- `model_runs`: unique `(case_id, request_key)`; index `(case_id, status, created_at)`; one active run per case if the approved SSE policy requires it.
-- `chat_summaries`: unique `run_id`; index `(case_id, created_at DESC)`; publication requires a successful matching run and `source_version`.
+- `case_events`: index `(case_id, occurred_at, id)`; checks `actor_type IN ('PASSENGER', 'AGENT', 'AI', 'SYSTEM')` and `event_type IN ('CASE_CREATED', 'ASSIGNED', 'TRANSFERRED', 'STATUS_CHANGED', 'RESERVATION_CREATED', 'RESERVATION_CANCELLED', 'DELIVERY_COMPLETED', 'MESSAGE_ADDED', 'DRIVER_REPORT_LINKED', 'CASE_CLOSED')` (D-022). `actor_type` is the event-audit actor and is distinct from `messages.sender_type` even where values overlap. Append-only; `metadata` must be allow-listed/schema-versioned (D-022 baseline: only `schema_version` integer when present) and must not contain secrets, internal-note bodies, driver-private fields, or unnecessary PII.
+- `model_runs`: unique `(case_id, request_key)`; check `status IN ('QUEUED', 'RUNNING', 'COMPLETED', 'STOPPED', 'FAILED')`; index `(case_id, status, created_at)`; one active run per case only if a later approved policy requires it (D-014 covers v1 SSE scope only).
+- `chat_summaries`: unique `run_id`; check `review_status IN ('DRAFT', 'APPROVED', 'REJECTED')`; index `(case_id, created_at DESC)`; publication requires a successful matching run and `source_version`.
 
 ### 5.4 Found items and reports
 
 - `found_items`: index `(category_id, found_at DESC)`; check `merged_into_id IS NULL OR merged_into_id <> id`; `review_required` and `withdrawn_at` gate reservation eligibility.
 - `driver_reports`: unique normalized `tracking_code`; index `(found_item_id)` and `(reported_at DESC)`; nullable `found_item_id` supports unlinked reports.
 - `driver_reports` private fields (`private_marker`, `source_reference`, and any future driver contact data) are restricted and excluded from passenger and AI DTOs.
-- `case_item_matches`: unique `(case_id, found_item_id)`; unique `(id, case_id, found_item_id)` for composite reservation references; index `(found_item_id, status)`.
-- `item_events`: index `(found_item_id, occurred_at, id)`; index `(related_item_id)`; append-only.
+- `case_item_matches`: unique `(case_id, found_item_id)`; check `status IN ('CANDIDATE', 'CONFIRMED', 'REJECTED')`; unique `(id, case_id, found_item_id)` for composite reservation references; index `(found_item_id, status)`.
+- `item_events`: check `event_type IN ('ITEM_CREATED', 'REPORT_LINKED', 'REPORT_UNLINKED', 'ITEMS_MERGED', 'ITEM_WITHDRAWN', 'ITEM_REVIEW_UPDATED')`; index `(found_item_id, occurred_at, id)`; index `(related_item_id)`; append-only.
 
 ### 5.5 Reservations
 
 - `reservations`: partial unique index `UNIQUE(found_item_id) WHERE status IN ('ACTIVE', 'DELIVERED')`; indexes `(case_id, reserved_at DESC)` and `(found_item_id, status)`.
 - `reservations` check: `status IN ('ACTIVE', 'CANCELLED', 'DELIVERED')`; `reserve_reason` is non-empty; cancellation fields are present only for `CANCELLED`; delivery fields are present only for `DELIVERED`; terminal timestamps are not before `reserved_at`.
 - Composite FK `(case_id, recipient_user_id) -> cases(id, passenger_id)` binds the recipient to the case passenger.
-- Composite FK `(match_id, case_id, found_item_id) -> case_item_matches(id, case_id, found_item_id)` validates an optional match.
+- Composite FK `(match_id, case_id, found_item_id) -> case_item_matches(id, case_id, found_item_id)` validates a match when present. Under D-026, a confirmed match is required when the matching workflow is active; an explicit PM-approved product exception is the only path to reservation without a match.
 - `delivery_operation_id` is unique where non-null. Terminal reservation rows are immutable and cannot be deleted by the application role.
 
 ### 5.6 Idempotency
@@ -146,12 +152,12 @@ Use `READ COMMITTED` with explicit row locks and uniqueness constraints for sing
 | Create case / submit message | Verify passenger and trip; persist case, first message, and event; allocate message sequence under the case lock. | AI failure must not erase the report or duplicate a submission. |
 | Claim / transfer | Check eligibility and current owner; end prior assignment if present; open new assignment; update `assigned_agent_id`; append event; persist idempotency result. On claim, stop or cancel the live AI turn. | Only one agent gains authority. A late model result cannot override human takeover. |
 | Link reports / reconcile identity | Validate every report before linking; reject the whole batch on a conflicting link; preserve provenance; record `item_events`. | Prevents partial links and preserves earlier reservation references. |
-| Reserve | Lock the canonical item; require an eligible, reviewed root; verify case ownership, recipient, and optional match; insert `ACTIVE`; append event; persist idempotency result. | A competing hold must lose even if both users previously saw availability. |
+| Reserve | Lock the canonical item; require an eligible, reviewed root; verify case ownership, recipient, and confirmed match when the matching workflow is active (D-026; explicit PM-approved product exception only); insert `ACTIVE`; append event; persist idempotency result. | A competing hold must lose even if both users previously saw availability. |
 | Cancel | Lock the item and specified reservation; require `ACTIVE`; set `CANCELLED`; record actor/time/reason; append event; persist idempotency result. | An old command cannot release a replacement hold. |
 | Deliver | Lock item and active reservation; verify current owner and recipient; set `DELIVERED`; close case; end assignment; clear `assigned_agent_id`; append event; insert one system confirmation; store idempotency result and receipt. | A lost response can be recovered without a second handoff or notice. |
 | Close without delivery | Verify no active reservation; close case; end assignment; clear owner; append event; store result. | A closed case must not contain an active hold. |
 
-Do not hold a database transaction open while calling or streaming from the AI provider. Emit SSE and external notifications after commit, or use a transactional outbox under D-015.
+Do not hold a database transaction open while calling or streaming from the AI provider. Emit SSE and external notifications after commit; under D-015, no transactional outbox is added in the first implementation slice unless product requirements demand durable notification delivery.
 
 ## 7. Migration and operations notes
 
@@ -160,4 +166,4 @@ Do not hold a database transaction open while calling or streaming from the AI p
 - Native enum additions require explicit migration ordering and deployment compatibility planning.
 - Create large indexes concurrently in operational migrations where appropriate.
 - Retention and erasure policy for messages, notes, events, model runs, and idempotency records remains unresolved. See D-013 and D-016.
-- Deployment, backup, and operational runbooks remain open under D-025.
+- Deployment, backup, and operational runbooks are deferred under D-025 until deployment target, environment ownership, backup and retention, and operational requirements are approved.

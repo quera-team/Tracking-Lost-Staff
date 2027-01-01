@@ -93,7 +93,7 @@ Retryable commands use durable `idempotency_records` scoped by actor, operation,
 
 ### 5.1 Overview
 
-The proposed deployment contains a browser, reverse proxy, FastAPI application, PostgreSQL database, and external AI provider. Deployment and operations documentation remains open under D-025 in [decision-register.md](docs/architecture/decision-register.md#d-025--deployment-and-operations-documentation).
+The proposed deployment contains a browser, reverse proxy, FastAPI application, PostgreSQL database, and external AI provider. Deployment and operations documentation is deferred under D-025 in [decision-register.md](docs/architecture/decision-register.md#d-025--deployment-and-operations-documentation) until deployment target, environment ownership, backup and retention, and operational requirements are approved.
 
 ### 5.2 Deployment Components
 
@@ -133,7 +133,7 @@ The scenario behavior and acceptance conditions are defined in [product-requirem
 
 ## 7. Architecture Decisions
 
-Architecture decision records are maintained in [architecture-decisions.md](docs/architecture/architecture-decisions.md). Unresolved product and architecture choices are tracked in [decision-register.md](docs/architecture/decision-register.md). Do not treat a proposed decision as approved until its register entry is marked `APPROVED`.
+Architecture decision records are maintained in [architecture-decisions.md](docs/architecture/architecture-decisions.md). All product and architecture choices and their approval evidence are tracked in [decision-register.md](docs/architecture/decision-register.md) (§ Approval log). Do not treat a proposed decision as approved until its register entry is marked `APPROVED` with recorded approval evidence and date.
 
 Decision authority, governance roles, register fields, status definitions, and the approval workflow are defined in [decision-register.md § Decision authority and governance](docs/architecture/decision-register.md#decision-authority-and-governance). The Project Manager currently also serves as Project Owner; the Project Owner has final authority to approve or reject architecture decisions, while the Project Manager coordinates decisions and maintains the register. Technical Authority, Security Reviewer, Domain Owners, and the decision-level Independent Reviewer remain `UNKNOWN` until explicitly assigned. Architecture decision review, technical and security review, and independent human Pull Request review are separate requirements; AI review is advisory.
 
@@ -166,4 +166,4 @@ Each subject has one authoritative document:
 
 ## 11. Status and Open Decisions
 
-This repository is in an architecture consolidation baseline. The canonical documents use one vocabulary and one proposed 17-table schema baseline, but product decisions such as trip requirement, reservation expiry, delivery proof, receipt replay after ownership changes, refresh-token design, SSE scope, outbox use, case lifecycle, supervisor role, and deployment operations remain open in [decision-register.md](docs/architecture/decision-register.md).
+This repository is in an architecture consolidation baseline. The canonical documents use one vocabulary and one proposed 17-table schema baseline. Approved decisions (D-007, D-010, D-014, D-015, D-018, D-019, D-020, D-023, D-025, and D-026) are recorded with approval evidence and dates in [decision-register.md § Approval log](docs/architecture/decision-register.md#approval-log). Product decisions such as trip requirement, reservation expiry, receipt replay after ownership changes (D-008), authentication identifier (D-011), AI context retention (D-013), idempotency retention (D-016), stale-client transport (D-017), and schema approval (D-021) remain unapproved in [decision-register.md](docs/architecture/decision-register.md). Required reviewer roles for the eight newly approved decisions remain `UNKNOWN` with no documented review evidence; see § Approval log for the residual governance gap.
