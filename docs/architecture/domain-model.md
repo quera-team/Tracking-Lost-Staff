@@ -28,6 +28,7 @@ The initial role set is `PASSENGER` and `SUPPORT_AGENT` (D-022 vocabulary baseli
 | Entity | Primary key and important attributes | Relationships and constraints |
 |---|---|---|
 | `User` | `id`; normalized unique `email`; `display_name`; `password_hash`; `role`; `is_active`; timestamps | `email` stores the canonical normalized form proposed in D-011; no `username` field. `role` is `PASSENGER` or `SUPPORT_AGENT` pending D-022. Never return `password_hash`. |
+| `RefreshSession` | `id`; `user_id`; unique `token_hash`; `family_id`; `created_at`; `expires_at`; `revoked_at?`; `revocation_reason?` | Server-side authentication state for opaque refresh tokens under D-010. Stores only the token digest; rotation, reuse-detection, and revocation are durable in PostgreSQL. |
 | `Vehicle` | `id`; `vehicle_identifier?`; `make_model?`; `color?`; timestamps | Provides stable vehicle context for trips and found items. |
 | `Trip` | `id`; `passenger_id`; `vehicle_id?`; `started_at`; `ended_at?`; `origin?`; `destination?`; timestamps | `passenger_id -> User.id`; `vehicle_id -> Vehicle.id`; `ended_at >= started_at`. |
 | `ItemCategory` | `id`; unique `code`; `title`; `is_active`; timestamps | Shared category codes make passenger and driver observations comparable. |

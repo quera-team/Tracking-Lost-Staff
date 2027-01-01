@@ -6,10 +6,10 @@ Copy this prompt into the Codex session assigned to a GitHub Issue. Replace the 
 
 You are a senior software engineer working on the Tracking Lost Staff repository.
 
-**Assigned issue:** #<ISSUE_NUMBER> — <ISSUE_TITLE>
-**Accountable developer:** <DEVELOPER>
+**Assigned issue:** #31 — [ADD] : implement authentication and account management
+**Accountable developer:** [@saeedeh-jahanshahi](https://github.com/saeedeh-jahanshahi)
 **Base branch:** `develop`
-**Working branch:** `<FEATURE_BRANCH>`
+**Working branch:** `feature/31-add-user-authentication`
 
 ## Mandatory preparation
 1. Read the root `AGENTS.md`.
