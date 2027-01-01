@@ -108,7 +108,9 @@ A working recommendation or formally submitted proposal is never approval. Only 
 
 ### Status-consistency follow-up
 
-The following ten `OPEN` entries currently contain existing recommendations, which are treated as working recommendations only: D-001, D-005, D-007, D-010, D-014, D-015, D-018, D-019, D-025, and D-026. They have not been formally submitted for approval. Their statuses remain unchanged by this governance adoption, and they require a separate status-consistency review. A separate approved register change must either formally submit them as `PROPOSED` or explicitly define why a working recommendation may remain under `OPEN`. Until then, their working recommendations are not proposals pending approval and are not approved decisions.
+Two `OPEN` entries currently contain existing recommendations, which are treated as working recommendations only: D-001 and D-005. They have not been formally submitted for approval. Their statuses remain unchanged by this governance adoption, and they require a separate status-consistency review. A separate approved register change must either formally submit them as `PROPOSED` or explicitly define why a working recommendation may remain under `OPEN`. Until then, their working recommendations are not proposals pending approval and are not approved decisions.
+
+D-007, D-010, D-014, D-015, D-018, D-019, D-025, and D-026 were subsequently approved by an explicit Project Owner directive dated 2027-01-01; their approval evidence, dates, and residual review-evidence gaps are recorded in § Approval log. Required technical, security, domain, and independent reviewer roles for those eight decisions remain `UNKNOWN` with no documented review evidence; this is recorded as a residual governance gap and must not be represented as completed review.
 
 ## Decision review and approval workflow
 
@@ -211,12 +213,16 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 
 - **Priority:** P0
 - **Status:** APPROVED
-- **Finding:** Atomic delivery is specified, but the business meaning of “delivered” and proof requirements remain open.
+- **Finding:** Atomic delivery is specified, but the business meaning of “delivered” and proof requirements were open.
 - **Question:** Does delivery mean the agent physically hands the item to the passenger, or does the passenger also need to confirm receipt? Is proof or signature required?
 - **Recommendation:** For v1, define delivery as a recorded physical handoff confirmed by the authorized agent; do not collect signature or proof unless the product requires it.
 - **Alternatives:** (A) agent records handoff; (B) passenger confirms receipt; (C) both parties confirm with optional proof.
+- **Decision rationale:** Option A (agent-recorded physical handoff) was chosen for v1 because it matches atomic delivery without adding signature or proof collection. Options B and C add passenger-confirmation or proof requirements not demanded by the product.
 - **Impacted documents:** `business-rules.md`, `api-contracts.md`, `domain-model.md`, `database-design.md`, `product-requirements.md`, `testing-strategy.md`.
-- **Approval:** Pending PM decision.
+- **Approval:** Approved by the Project Owner (Repository user) on 2027-01-01; see § Approval log. Required technical, security, domain, and independent review evidence is not recorded (`UNKNOWN`).
+- **Approval evidence:** Explicit PO approval in before-merge harmonization review (Repository user directive, 2027-01-01); see § Approval log.
+- **Approval date:** 2027-01-01
+- **Review evidence status:** Required reviews `UNKNOWN` / not recorded (residual governance gap; not waived).
 
 ### D-008 — Delivery receipt replay after access changes
 
@@ -242,11 +248,15 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 
 - **Priority:** P0
 - **Status:** APPROVED
-- **Finding:** JWT access tokens are required, but the refresh mechanism remains unresolved.
+- **Finding:** JWT access tokens are required; the approved refresh mechanism is a rotating opaque refresh token.
 - **Recommendation:** Short-lived signed access JWT plus opaque, random refresh token stored hashed server-side, rotated on use, with reuse detection and revocation. Deliver the refresh token in a Secure, HttpOnly, SameSite cookie if the deployment and browser model support it.
 - **Alternatives:** Rotating opaque refresh token; JWT refresh token with server-side revocation; server-side session.
+- **Decision rationale:** Option A (rotating opaque refresh token stored hashed server-side) was chosen because it provides server-side revocation and reuse detection without exposing a signed refresh credential to clients. A JWT refresh token with server-side revocation and a server-side session were not chosen because they add token-validation or session-state complexity without matching the approved baseline. Cookie delivery remains conditional on deployment and browser support.
 - **Impacted documents:** `api-contracts.md`, `domain-model.md`, `database-design.md`, `architecture-decisions.md`, `security-requirements.md`, `product-requirements.md`.
-- **Approval:** Pending technical and product decision.
+- **Approval:** Approved by the Project Owner (Repository user) on 2027-01-01; see § Approval log. Required technical, security, domain, and independent review evidence is not recorded (`UNKNOWN`).
+- **Approval evidence:** Explicit PO approval in before-merge harmonization review (Repository user directive, 2027-01-01); see § Approval log.
+- **Approval date:** 2027-01-01
+- **Review evidence status:** Required reviews `UNKNOWN` / not recorded (residual governance gap; not waived).
 
 ### D-011 — Authentication identifier
 
@@ -274,14 +284,20 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 - **Decision rationale:** Email is already the only identifier integrated across the canonical domain, API, product, architecture, security, and roadmap documents. Username and dual-identifier options add substantial contract and migration risk without a documented product need. Approval is still conditional on the normalization specification, PostgreSQL uniqueness proof, and security review.
 - **Impacted documents:** `domain-model.md`, `database-design.md`, `api-contracts.md`, `product-requirements.md`, `business-rules.md`, `security-requirements.md`, `testing-strategy.md`.
 - **Acceptance criteria:**
-  1. Canonical active documents consistently name `email` as the sole authentication identifier and contain no active `username` field, column, or endpoint; archived aliases remain non-normative.
-  2. The deterministic normalization specification above is implemented as one shared function used by every create/update path, uniqueness check, and login lookup.
-  3. PostgreSQL integration tests prove that `users.email` rejects duplicate normalized values, including inputs differing only by surrounding ASCII whitespace, ASCII case, Unicode NFC/IDN mapping, and concurrent inserts; at most one account succeeds.
-  4. Unit tests cover trimming, case variants, NFC and IDNA/A-label mapping (including A-label octet limits and post-conversion ASCII domain/total-address limits), malformed addresses, missing or multiple `@`, control characters, embedded whitespace, empty labels, leading/trailing/consecutive dots, hyphen-edge labels, Unicode local-part rejection, and length bounds (64-octet local part, 63-octet label, 253-octet textual ASCII domain / 255-octet DNS-wire limit, 254-octet complete canonical address).
-  5. `POST /api/v1/auth/login` accepts `{ email, password }`. After login processing begins, it applies the same normalization and returns the same generic `401` shape without database details for malformed/unnormalizable email, unknown email, wrong password, and disabled-account attempts. Request-shape validation that occurs before credential authentication (e.g. malformed JSON or wrong field types) may return `400` but must not perform account lookup or disclose account state.
-  6. Security tests verify password hashing, active-user and current-role checks, login/refresh rate limiting, and absence of plaintext passwords, tokens, credentials, or unnecessary email PII in logs and unauthorized DTOs.
-  7. D-011 has separate approval evidence and date, cross-references D-022 without combining approval records, and required technical, security, domain, and independent review evidence is recorded before approval.
-  8. Canonical documents are updated consistently through reviewed Pull Requests.
+  - **Decision Approval (required for `APPROVED` status):**
+    1. Canonical active documents consistently name `email` as the sole authentication identifier and contain no active `username` field, column, or endpoint; archived aliases remain non-normative.
+    2. The deterministic normalization specification above defines validation order, octet limits, PostgreSQL uniqueness enforcement, and the registration/account-update vs. login error boundary, with alternatives and dependencies recorded.
+    3. D-011 has separate Project Owner approval evidence and date, cross-references D-022 without combining approval records, and has no unresolved approval blocker.
+  - **Human Review Evidence (required for `APPROVED` status):**
+    4. Required technical, security, domain, and independent review evidence is recorded before approval; AI-assisted analysis is advisory only and never substitutes for human review.
+  - **Implementation Conformance (required before claiming implementation complete; not a decision-approval gate):**
+    5. The deterministic normalization specification above is implemented as one shared function used by every create/update path, uniqueness check, and login lookup.
+    6. PostgreSQL integration tests prove that `users.email` rejects duplicate normalized values, including inputs differing only by surrounding ASCII whitespace, ASCII case, Unicode NFC/IDN mapping, and concurrent inserts; at most one account succeeds.
+    7. Unit tests cover trimming, case variants, NFC and IDNA/A-label mapping (including A-label octet limits and post-conversion ASCII domain/total-address limits), malformed addresses, missing or multiple `@`, control characters, embedded whitespace, empty labels, leading/trailing/consecutive dots, hyphen-edge labels, Unicode local-part rejection, and length bounds (64-octet local part, 63-octet label, 253-octet textual ASCII domain / 255-octet DNS-wire limit, 254-octet complete canonical address).
+    8. `POST /api/v1/auth/login` accepts `{ email, password }`. After login processing begins, it applies the same normalization and returns the same generic `401` shape without database details for malformed/unnormalizable email, unknown email, wrong password, and disabled-account attempts. Request-shape validation that occurs before credential authentication (e.g. malformed JSON or wrong field types) may return `400` but must not perform account lookup or disclose account state.
+    9. Security tests verify password hashing, active-user and current-role checks, login/refresh rate limiting, and absence of plaintext passwords, tokens, credentials, or unnecessary email PII in logs and unauthorized DTOs.
+  - **Integration / Delivery (required before release):**
+    10. Canonical documents are updated consistently through reviewed Pull Requests, and affected implementation issues pass independent human review and CI test gates.
 - **Affected implementation issues:** I4 directly; I5 and subsequent authenticated modules consume the identifier contract.
 - **Open blockers:** Technical Authority, Security Reviewer, Domain Owners, and Independent Reviewer are `UNKNOWN`; required review evidence is not recorded; Project Owner approval is not recorded.
 - **Approval:** Pending required reviews and Project Owner approval; status remains `PROPOSED`.
@@ -313,11 +329,15 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 
 - **Priority:** P1
 - **Status:** APPROVED
-- **Finding:** The API contract defines AI streaming; architecture documents do not fully define whether case or assignment updates also require real-time delivery or how reconnect cursors work.
+- **Finding:** The API contract defines AI streaming; architecture documents did not fully define whether case or assignment updates also require real-time delivery or how reconnect cursors work.
 - **Recommendation:** V1 SSE supports AI turns and persisted event or message IDs. Do not promise durable delivery of all case updates until cursor retention and replay semantics are specified.
 - **Alternatives:** AI-only SSE; AI plus case events; separate event stream for all case updates.
+- **Decision rationale:** V1 SSE is scoped to AI turns with persisted event or message IDs. AI plus case events and a separate all-updates event stream were not chosen because cursor retention and replay semantics are not specified.
 - **Impacted documents:** `api-contracts.md`, `architecture-decisions.md`, `product-requirements.md`, `testing-strategy.md`.
-- **Approval:** Pending PM decision.
+- **Approval:** Approved by the Project Owner (Repository user) on 2027-01-01; see § Approval log. Required technical, security, domain, and independent review evidence is not recorded (`UNKNOWN`).
+- **Approval evidence:** Explicit PO approval in before-merge harmonization review (Repository user directive, 2027-01-01); see § Approval log.
+- **Approval date:** 2027-01-01
+- **Review evidence status:** Required reviews `UNKNOWN` / not recorded (residual governance gap; not waived).
 
 ### D-015 — Transactional outbox
 
@@ -326,8 +346,12 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 - **Finding:** Existing documents allow post-commit best-effort notifications or an outbox if guaranteed delivery is required.
 - **Recommendation:** Do not add an outbox in the first implementation slice unless product requirements demand durable notification delivery. Database state remains authoritative; notifications are emitted after commit.
 - **Alternatives:** (A) best-effort post-commit events; (B) transactional outbox with retry and idempotent consumers.
+- **Decision rationale:** Option A (best-effort post-commit events, no outbox in the first slice) was chosen to avoid outbox retry and consumer-idempotency complexity without a durable-delivery requirement. Option B remains available if product requirements later demand durable notification delivery.
 - **Impacted documents:** `database-design.md`, `business-rules.md`, `architecture-decisions.md`, `product-requirements.md`, `testing-strategy.md`.
-- **Approval:** Pending PM decision.
+- **Approval:** Approved by the Project Owner (Repository user) on 2027-01-01; see § Approval log. Required technical, security, domain, and independent review evidence is not recorded (`UNKNOWN`).
+- **Approval evidence:** Explicit PO approval in before-merge harmonization review (Repository user directive, 2027-01-01); see § Approval log.
+- **Approval date:** 2027-01-01
+- **Review evidence status:** Required reviews `UNKNOWN` / not recorded (residual governance gap; not waived).
 
 ### D-016 — Idempotency retention and replay
 
@@ -354,11 +378,15 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 
 - **Priority:** P0
 - **Status:** APPROVED
-- **Finding:** The canonical baseline uses `AI_ACTIVE`, `WAITING_FOR_AGENT`, `IN_PROGRESS`, and `CLOSED`, but reopening and duplicate-case policy remain unresolved.
+- **Finding:** The canonical baseline uses `AI_ACTIVE`, `WAITING_FOR_AGENT`, `IN_PROGRESS`, and `CLOSED`; v1 lifecycle and duplicate-case direction are set by this decision, while an explicit transition table is required before implementation.
 - **Recommendation:** Define an explicit transition table before implementation. For v1, prefer terminal `CLOSED` with no reopen; a new report creates a new case. Do not add a uniqueness constraint on passenger, trip, or item until duplicate-report policy is decided.
 - **Alternatives:** Reopen existing case; create new case; allow both with explicit duplicate detection.
+- **Decision rationale:** Terminal `CLOSED` with a new case per new report was chosen for v1 to keep lifecycle transitions simple. Reopening and combined duplicate detection were not chosen without a concrete duplicate-report policy; no passenger/trip/item uniqueness constraint is added before that policy is decided.
 - **Impacted documents:** `business-rules.md`, `domain-model.md`, `database-design.md`, `api-contracts.md`, `product-requirements.md`.
-- **Approval:** Pending PM decision.
+- **Approval:** Approved by the Project Owner (Repository user) on 2027-01-01; see § Approval log. Required technical, security, domain, and independent review evidence is not recorded (`UNKNOWN`).
+- **Approval evidence:** Explicit PO approval in before-merge harmonization review (Repository user directive, 2027-01-01); see § Approval log.
+- **Approval date:** 2027-01-01
+- **Review evidence status:** Required reviews `UNKNOWN` / not recorded (residual governance gap; not waived).
 
 ### D-019 — Support-agent workload and supervisor role
 
@@ -367,8 +395,12 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 - **Finding:** The role model currently includes only `PASSENGER` and `SUPPORT_AGENT`; agent case-count limits and supervisor override are unspecified.
 - **Recommendation:** Keep only the two current roles in v1. Do not add a supervisor or administrator role or case workload limit without a concrete requirement.
 - **Alternatives:** Add supervisor; add configurable workload limits.
+- **Decision rationale:** Keeping only `PASSENGER` and `SUPPORT_AGENT` matches the canonical role baseline. Supervisor/administrator roles and configurable workload limits were not chosen without a concrete product requirement.
 - **Impacted documents:** `domain-model.md`, `api-contracts.md`, `business-rules.md`, `product-requirements.md`.
-- **Approval:** Pending PM confirmation.
+- **Approval:** Approved by the Project Owner (Repository user) on 2027-01-01; see § Approval log. Required technical, security, domain, and independent review evidence is not recorded (`UNKNOWN`).
+- **Approval evidence:** Explicit PO approval in before-merge harmonization review (Repository user directive, 2027-01-01); see § Approval log.
+- **Approval date:** 2027-01-01
+- **Review evidence status:** Required reviews `UNKNOWN` / not recorded (residual governance gap; not waived).
 
 ### D-020 — Documentation authority and legacy artifact disposition
 
@@ -398,7 +430,7 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 - **Accountable owner:** UNKNOWN
 - **Approval authority:** Project Owner (currently the same person as the Project Manager)
 - **Required reviewers:** Technical Authority (UNKNOWN); Security Reviewer (UNKNOWN); Domain Owners — identity/auth/trips, cases/support, and inventory/reservations/delivery (UNKNOWN); Independent Reviewer (UNKNOWN); Project Manager coordinates the proposal. No required review is complete.
-- **Dependencies:** D-011 `coordinates-with` (authentication identifier choice and normalization; D-022 does not separately decide it); D-021 `related` (schema baseline and constraint approval); D-005, D-009, D-018, D-019, and D-026 `related` (semantic decisions remain open and may require a D-022 amendment or successor). Affects roadmap issues I4 and I7–I16.
+- **Dependencies:** D-011 `coordinates-with` (authentication identifier choice and normalization; D-022 does not separately decide it); D-021 `related` (schema baseline and constraint approval); D-005, D-009, D-018, D-019, and D-026 `related` (D-018, D-019, and D-026 are approved in § Approval log; D-005 and D-009 remain open; any resulting vocabulary change requires a D-022 amendment or successor). Affects roadmap issues I4 and I7–I16.
 - **Finding:** Documents used competing role names, authentication identifiers, item references, owner pointers, and status sets.
 - **Recommendation:** Adopt the following as the single canonical vocabulary for naming and current baseline value sets:
   - `user_role`: `PASSENGER`, `SUPPORT_AGENT`
@@ -417,19 +449,24 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
   - Archived names (`OPERATOR`, `username`, `current_operator_id`, `item_id`, `operation_requests`) are historical aliases only and must not be active schema, API, domain, or event names.
   - **Actor vs. message-sender semantics (D22-01):** `message_sender_type` identifies who authored a `Message` row (conversation sender). `actor_type` identifies who caused a `CaseEvent` row (audit/event actor). They are separate concepts with separate columns and must not be treated as interchangeable, even though the current baseline value sets overlap. `AGENT` is a message/actor type value used in those fields; `SUPPORT_AGENT` is a `user_role` value for `users.role` and must not appear in `message_sender_type` or `actor_type`.
   - **CaseEventPublic metadata contract (D22-02, Option B — minimal/deferred):** `CaseEventPublic.metadata` is an optional allow-listed object, not an arbitrary JSON payload. Baseline contract: `metadata` may be omitted or be an object containing only `schema_version` (required integer when metadata is present, currently `1`) and no other keys until an event-specific metadata schema is approved by a reviewed successor decision/contract amendment. Producers must not emit unvalidated or undocumented keys. Consumers must ignore unknown keys only after a future schema-version bump is approved; for `schema_version: 1` unknown keys are invalid. Public metadata must never contain internal-note bodies, driver-private fields, credentials/tokens/passwords, raw prompt/model secrets, or unnecessary personal information. Event-specific metadata fields (e.g. assignment IDs, delivery references) are deferred; when needed they must be added via an explicit reviewed contract amendment that defines allowed keys, types, event applicability, and privacy classification.
-  - Scope limit: D-022 fixes names and the current baseline value sets only. It does not decide reservation expiry/status changes (D-005), owner-pointer/history semantics (D-009), case lifecycle transitions/reopening (D-018), future supervisor/workload roles (D-019), schema approval (D-021), match-required-for-reservation policy (D-026), or the authentication identifier (D-011). Defining a status/event value does not authorize a lifecycle transition into or out of that status. Any later change to names or value sets requires a dated amendment or successor decision.
+  - Scope limit: D-022 fixes names and the current baseline value sets only. It does not decide reservation expiry/status changes (D-005), owner-pointer/history semantics (D-009), case lifecycle transitions/reopening (D-018, approved separately), future supervisor/workload roles (D-019, approved separately), schema approval (D-021), match-required-for-reservation policy (D-026, approved separately), or the authentication identifier (D-011). Defining a status/event value does not authorize a lifecycle transition into or out of that status. Any later change to names or value sets requires a dated amendment or successor decision.
 - **Alternatives:** (A) adopt the canonical vocabulary above — matches the consolidated domain, database, API, and test baselines and avoids renaming. (B) restore `OPERATOR` and `username` — requires broad renaming of roles, columns, DTOs, events, constraints, and tests; conflicts with the email baseline. (C) support both names — creates dual vocabulary, alias ambiguity, and migration/validation risk. (D) defer vocabulary until implementation — blocks shared contracts and invites incompatible module naming.
 - **Decision rationale:** The consolidated canonical documents already use this vocabulary across domain, database, API, business rules, security, and testing. Adopting it has the lowest migration cost and avoids dual-name ambiguity. The main risk is freezing value sets before related semantic decisions are resolved, so D-022 must be scoped to naming/current-baseline vocabulary and require amendments for later changes.
 - **Impacted documents:** `domain-model.md`, `database-design.md`, `api-contracts.md`, `business-rules.md`, `product-requirements.md`, `testing-strategy.md`, `security-requirements.md`.
 - **Acceptance criteria:**
-  1. `database-design.md` contains one canonical vocabulary section matching the list above, and no active canonical document uses an archived alias as an active field, table, role, event, or API name.
-  2. Every vocabulary-backed PostgreSQL column in the 17-table baseline has an explicit `CHECK` constraint (or equivalent documented constraint): `users.role`; `cases.status` and `cases.priority`; `case_assignments.end_reason` only if/when a vocabulary is approved (otherwise no enum constraint is implied); `messages.sender_type` and `messages.delivery_state`; `case_item_matches.status`; `reservations.status`; `model_runs.status`; `chat_summaries.review_status`; `case_events.actor_type` and `case_events.event_type`; and `item_events.event_type`. Any vocabulary-backed column not listed requires explicit disposition in the design doc. No undocumented exception.
-  3. PostgreSQL integration tests reject out-of-vocabulary values for each constrained column and accept every listed value.
-  4. API contract tests/schema snapshots confirm exact enum values for user roles, case status/priority, message sender/delivery state, match/reservation status, actor/event types, and the `CaseEventPublic` metadata baseline (`schema_version`-only when present; no undocumented keys).
-  5. `CaseEventPublic` is explicitly defined with allow-listed top-level fields and a minimal metadata contract (D22-02 Option B). Public event payloads never expose internal-note or driver-private fields.
-  6. D-022 records that D-005, D-009, D-018, D-019, D-021, and D-026 remain governed by their own decisions; defining a status value does not authorize a transition. Any vocabulary change resulting from them requires an amendment or successor decision.
-  7. D-011 and D-022 have separate approval evidence and dates, cross-reference each other, and D-022 does not create a second authentication-identifier rule.
-  8. Required technical, security, domain, and independent review evidence is recorded before approval, and canonical documents are updated through reviewed Pull Requests.
+  - **Decision Approval (required for `APPROVED` status):**
+    1. `database-design.md` contains one canonical vocabulary section matching the list above, and no active canonical document uses an archived alias as an active field, table, role, event, or API name.
+    2. Every vocabulary-backed PostgreSQL column in the 17-table baseline has an explicit `CHECK` constraint requirement (or equivalent documented constraint): `users.role`; `cases.status` and `cases.priority`; `case_assignments.end_reason` only if/when a vocabulary is approved (otherwise no enum constraint is implied); `messages.sender_type` and `messages.delivery_state`; `case_item_matches.status`; `reservations.status`; `model_runs.status`; `chat_summaries.review_status`; `case_events.actor_type` and `case_events.event_type`; and `item_events.event_type`. Any vocabulary-backed column not listed requires explicit disposition in the design doc. No undocumented exception.
+    3. D-022 records that D-005, D-009, D-018, D-019, D-021, and D-026 remain governed by their own decisions; defining a status value does not authorize a transition. Any vocabulary change resulting from them requires an amendment or successor decision.
+    4. D-011 and D-022 have separate Project Owner approval evidence and dates, cross-reference each other, and D-022 does not create a second authentication-identifier rule.
+  - **Human Review Evidence (required for `APPROVED` status):**
+    5. Required technical, security, domain, and independent review evidence is recorded before approval; AI-assisted analysis is advisory only and never substitutes for human review.
+  - **Implementation Conformance (required before claiming implementation complete; not a decision-approval gate):**
+    6. Every required vocabulary-backed PostgreSQL column enforces its `CHECK` (or equivalent documented) constraint, and PostgreSQL integration tests reject out-of-vocabulary values for each constrained column and accept every listed value.
+    7. API contract tests/schema snapshots confirm exact enum values for user roles, case status/priority, message sender/delivery state, match/reservation status, actor/event types, and the `CaseEventPublic` metadata baseline (`schema_version`-only when present; no undocumented keys).
+    8. `CaseEventPublic` is explicitly defined with allow-listed top-level fields and a minimal metadata contract (D22-02 Option B). Public event payloads never expose internal-note or driver-private fields.
+  - **Integration / Delivery (required before release):**
+    9. Canonical documents are updated consistently through reviewed Pull Requests, and affected implementation issues pass independent human review and CI test gates.
 - **Affected implementation issues:** I4 and I7–I16 consume the vocabulary; schema constraints are implemented with I3–I4 and subsequent module migrations.
 - **Open blockers:** Technical Authority, Security Reviewer, Domain Owners, and Independent Reviewer are `UNKNOWN`; required review evidence is not recorded; D-011 identifier coordination and Project Owner approval are not recorded.
 - **Approval:** Pending required reviews, D-011 coordination, and Project Owner approval; status remains `PROPOSED`.
@@ -465,19 +502,27 @@ Legacy-entry note: the entries below predate the decision-entry structure above.
 - **Finding:** The repository has a physical-view deployment description but no deployment, environment, backup, retention, or operational runbook.
 - **Recommendation:** Create `docs/development/deployment.md` only after deployment target, environment ownership, backup and retention, and operational requirements are approved.
 - **Alternatives:** Document deployment in README; defer until implementation; use an external operations runbook.
+- **Decision rationale:** Deferring `docs/development/deployment.md` until deployment target, environment ownership, backup/retention, and operational requirements are approved avoids inventing operational commitments. Documenting deployment in README or an external runbook was not chosen because the authoritative deployment record is not yet defined.
 - **Impacted documents:** `README.md`, `docs/development/`, `architecture-decisions.md`.
-- **Approval:** Pending PM and operations decision.
+- **Approval:** Approved by the Project Owner (Repository user) on 2027-01-01; see § Approval log. Required technical, security, domain, and independent review evidence is not recorded (`UNKNOWN`).
+- **Approval evidence:** Explicit PO approval in before-merge harmonization review (Repository user directive, 2027-01-01); see § Approval log.
+- **Approval date:** 2027-01-01
+- **Review evidence status:** Required reviews `UNKNOWN` / not recorded (residual governance gap; not waived).
 
 ### D-026 — Match requirement for reservation
 
 - **Priority:** P1
 - **Status:** APPROVED
-- **Finding:** The canonical baseline models `CaseItemMatch` and accepts an optional `match_id` on a reservation. The repository does not state whether a confirmed match is mandatory before reservation.
+- **Finding:** The canonical baseline models `CaseItemMatch` and accepts an optional `match_id` on a reservation; this decision requires a confirmed match when the matching workflow is active.
 - **Question:** Must every reservation reference a confirmed `CaseItemMatch`?
 - **Recommendation:** Require a confirmed match when the matching workflow is active; allow an explicit product exception only if the PM approves reservation without a match.
 - **Alternatives:** (A) confirmed match mandatory; (B) optional match; (C) match optional for some item categories.
+- **Decision rationale:** Option A as scoped (confirmed match required while the matching workflow is active, with an explicit PM-approved product exception) was chosen to prevent unmatched reservations in the normal workflow. Unrestricted optional matches and category-based exceptions were not chosen because they weaken the confirmation safeguard without a concrete product requirement.
 - **Impacted documents:** `business-rules.md`, `api-contracts.md`, `domain-model.md`, `database-design.md`, `product-requirements.md`, `testing-strategy.md`.
-- **Approval:** Pending PM decision.
+- **Approval:** Approved by the Project Owner (Repository user) on 2027-01-01; see § Approval log. Required technical, security, domain, and independent review evidence is not recorded (`UNKNOWN`).
+- **Approval evidence:** Explicit PO approval in before-merge harmonization review (Repository user directive, 2027-01-01); see § Approval log.
+- **Approval date:** 2027-01-01
+- **Review evidence status:** Required reviews `UNKNOWN` / not recorded (residual governance gap; not waived).
 
 ## Mandatory security invariants
 
@@ -501,7 +546,13 @@ These are requirements, not optional product preferences:
 | D-020 | APPROVED | Repository user | 2026-12-30 | Explicit request to remove redundant documentation and establish canonical authority. |
 | D-020 amendment | APPROVED | Project Manager | 2026-12-31 | Single authority map moved to `README.md` §10; 2026-12-30 consolidation records archived as historical evidence. Original D-020 approval preserved. |
 | D-023 | APPROVED | Repository user | 2026-12-30 | Explicit request to consolidate canonical documentation. |
-| D-001 to D-010, D-012 to D-019, D-021, D-024, D-025 | Pending or open | — | — | Draft register created from repository proposals and completed reviews. |
-| D-011 | PROPOSED | — | — | Coordinated proposal prepared for review; required reviews and Project Owner approval not recorded. |
-| D-022 | PROPOSED | — | — | Coordinated proposal prepared for review; required reviews and Project Owner approval not recorded. |
-| D-026 | OPEN | — | — | Added during consolidation to record the match requirement gap. |
+| D-007 | APPROVED | Repository user | 2027-01-01 | Explicit PO approval in before-merge harmonization review (physical handoff confirmed by authorized agent; no signature/proof in v1). Required reviews `UNKNOWN` / not recorded (residual governance gap). |
+| D-010 | APPROVED | Repository user | 2027-01-01 | Explicit PO approval in before-merge harmonization review (short-lived signed access JWT plus hashed, rotating opaque refresh token with reuse detection/revocation; cookie delivery conditional). Required reviews `UNKNOWN` / not recorded (residual governance gap). |
+| D-014 | APPROVED | Repository user | 2027-01-01 | Explicit PO approval in before-merge harmonization review (v1 SSE for AI turns with persisted event/message IDs; no durable delivery promise for all case updates). Required reviews `UNKNOWN` / not recorded (residual governance gap). |
+| D-015 | APPROVED | Repository user | 2027-01-01 | Explicit PO approval in before-merge harmonization review (no outbox in first slice unless durable delivery is required; post-commit notifications). Required reviews `UNKNOWN` / not recorded (residual governance gap). |
+| D-018 | APPROVED | Repository user | 2027-01-01 | Explicit PO approval in before-merge harmonization review (v1 terminal `CLOSED`, no reopen; explicit transition table required before implementation). Required reviews `UNKNOWN` / not recorded (residual governance gap). |
+| D-019 | APPROVED | Repository user | 2027-01-01 | Explicit PO approval in before-merge harmonization review (only `PASSENGER` and `SUPPORT_AGENT` in v1; no supervisor/workload limit). Required reviews `UNKNOWN` / not recorded (residual governance gap). |
+| D-025 | APPROVED | Repository user | 2027-01-01 | Explicit PO approval in before-merge harmonization review (defer deployment runbook until deployment/environment/backup/retention/operations requirements are approved). Required reviews `UNKNOWN` / not recorded (residual governance gap). |
+| D-026 | APPROVED | Repository user | 2027-01-01 | Explicit PO approval in before-merge harmonization review (confirmed match required when matching workflow is active; explicit PM product exception only). Required reviews `UNKNOWN` / not recorded (residual governance gap). |
+| D-001, D-005 | OPEN | — | — | Working recommendations only; not formally submitted for approval. |
+| D-002, D-003, D-004, D-006, D-008, D-009, D-011, D-012, D-013, D-016, D-017, D-021, D-022, D-024 | PROPOSED | — | — | Coordinated proposals prepared for review; required reviews and Project Owner approval not recorded. |

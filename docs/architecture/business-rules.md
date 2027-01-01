@@ -1,13 +1,13 @@
 # Critical Business Rules
 
-**Status:** Consolidation baseline; unresolved product choices are linked to [decision-register.md](decision-register.md)
+**Status:** Consolidation baseline; decisions are governed by their status and approval evidence in [decision-register.md](decision-register.md) (§ Approval log)
 **Authority:** These are domain invariants. Services validate intent; PostgreSQL constraints and transactions close race windows.
 
 ## Identity and vocabulary
 
 1. The canonical authentication identity is normalized unique `email` pending D-011; `users.email` stores only the D-011 canonical normalized ASCII form, no active `username` field exists, and the PostgreSQL unique constraint is authoritative. The shared application normalizer enforces the full D-011 rule; the DB `lower(email)` check is only a storage invariant.
 2. User roles, status values, sender/actor types, event types, and canonical field names follow the D-022 vocabulary baseline. PostgreSQL `CHECK` constraints reject values outside that baseline.
-3. D-022 fixes names and baseline value sets only; it does not decide reservation expiry (D-005), owner-pointer semantics (D-009), case lifecycle/reopening (D-018), future roles/workload (D-019), schema approval (D-021), match-required reservation policy (D-026), or the identifier choice/normalization (D-011).
+3. D-022 fixes names and baseline value sets only; it does not decide reservation expiry (D-005), owner-pointer semantics (D-009), case lifecycle/reopening (D-018, approved separately), future roles/workload (D-019, approved separately), schema approval (D-021), match-required reservation policy (D-026, approved separately), or the identifier choice/normalization (D-011).
 
 ## Case ownership
 
@@ -49,7 +49,7 @@
 4. For every retryable command, `idempotency_records` stores actor, operation, request key, request hash, response status/body, and completion state in the same transaction as the business change.
 5. Same actor + operation + key + same normalized request returns the stored result. Same key with different input returns `409 IDEMPOTENCY_KEY_REUSED`.
 6. Reauthorize access before replaying a stored result. Never replay sensitive full resources solely because a key matches.
-7. External notifications and stream events occur after commit. If guaranteed notification delivery is required, use a transactional outbox with unique event IDs and idempotent consumers; D-015 remains open.
+7. External notifications and stream events occur after commit. Under D-015, no transactional outbox is added in the first implementation slice unless product requirements demand durable notification delivery; if an outbox is later required, use unique event IDs and idempotent consumers.
 
 ## Driver reports and physical identity
 
@@ -67,17 +67,17 @@
 1. A `CaseItemMatch` records an agent's evaluation of one case against one found item.
 2. `(case_id, found_item_id)` is unique. Status is `CANDIDATE`, `CONFIRMED`, or `REJECTED`.
 3. A confirmed match records a comparison decision; it does not reserve the item.
-4. A reservation may reference a confirmed match. Whether a match is mandatory for reservation remains a product decision; the baseline accepts an optional `match_id` and validates it when present.
+4. Under D-026, a confirmed match is required when the matching workflow is active; an explicit PM-approved product exception is the only path to reservation without a match. The baseline `match_id` field remains optional at the schema level and is validated when present.
 5. Match changes append audit evidence and must not alter another case's match.
 
 ## Atomic delivery
 
 1. Delivery is one database transaction: lock the item and active reservation; verify current case ownership, recipient, item eligibility, and legal state; transition the reservation to `DELIVERED`; close the case; end the active assignment; clear `assigned_agent_id`; append a case event; insert exactly one system confirmation message; and store the idempotency result and minimal receipt.
 2. A failure anywhere before commit rolls all delivery writes back. No external network call occurs inside the transaction.
-3. If commit succeeds but the HTTP response is lost, retry returns the prior delivery result and does not insert another confirmation. Receipt access after ownership changes follows D-008.
+3. If commit succeeds but the HTTP response is lost, retry returns the prior delivery result and does not insert another confirmation. Receipt access after ownership changes is proposed in D-008 (not approved).
 4. If an item is already delivered through another command, return the existing result only when the same idempotency command applies; otherwise return a conflict.
-5. SSE or push updates are emitted after commit. If notification loss is unacceptable, use an outbox under D-015.
-6. The meaning of delivery and whether proof is required remain open in D-007.
+5. SSE or push updates are emitted after commit. Under D-015, no outbox is added in the first implementation slice unless product requirements demand durable notification delivery.
+6. Under D-007, delivery is a recorded physical handoff confirmed by the authorized agent; no signature or proof is collected in v1 unless the product requires it.
 
 ## AI context isolation
 
@@ -104,7 +104,7 @@
 
 1. Backend state is authoritative.
 2. Contested mutations use monotonic resource versions or ETags. The exact transport is D-017; stale writes must return a safe `409` or `412`.
-3. SSE events use stable IDs and ordering/version semantics if replay is supported. D-014 remains open.
+3. SSE events use stable IDs and persisted event or message IDs. Under D-014, v1 SSE supports AI turns; durable delivery of all case updates is not promised until cursor retention and replay semantics are specified.
 4. Clients must ignore older responses and events and reconcile after reconnect.
 5. A stale browser view must never authorize a mutation; the backend rechecks ownership and state at commit.
 

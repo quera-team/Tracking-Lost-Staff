@@ -16,10 +16,10 @@ The following issues are design gaps found in the repository and its review evid
 
 ### 2.1 JWT authentication
 
-- **Failure scenario:** A forged, expired, wrong-algorithm, wrong-issuer, or revoked token is accepted; a disabled account continues to act; a stale token retains a role after an administrator changes it; or differently formatted email inputs create duplicate or ambiguous identities.
-- **Root cause:** Authentication is documented as JWT-based, but token validation, refresh rotation, revocation, active-account checks, and deterministic identifier normalization are not implemented or fully specified.
-- **Required protection:** Validate signature, allowed algorithm, issuer, audience, expiry, not-before, and issued-at claims. Use short-lived access tokens. Load the current user and verify `is_active` and current role on every request. Select and implement the refresh scheme in D-010. Apply the single deterministic email-normalization rule proposed in D-011 (octet-based limits, IDNA2008/UTS #46 non-transitional, shared application normalizer) before storage, uniqueness checks, and login lookup. Hash passwords with Argon2id or bcrypt using a maintained implementation. Rate-limit login and refresh. Never log credentials or tokens. Treat email as personal data and do not expose or log it beyond authorized DTOs and operational need.
-- **Database-level protection:** Store only canonical normalized email in `users.email` with a PostgreSQL unique constraint; reject non-lowercase stored forms. Store only password hashes. If refresh tokens are used, store hashed token identifiers, rotation state, expiry, and revocation state; never store raw refresh tokens.
+- **Failure scenario:** A forged, expired, wrong-algorithm, wrong-issuer, or revoked token is accepted; a disabled account continues to act; a stale token retains a role after the user's role changes; or differently formatted email inputs create duplicate or ambiguous identities.
+- **Root cause:** Authentication is documented as JWT-based and the refresh scheme is approved in D-010, but token validation, refresh rotation, revocation, active-account checks, and deterministic identifier normalization are not implemented or fully specified.
+- **Required protection:** Validate signature, allowed algorithm, issuer, audience, expiry, not-before, and issued-at claims. Use short-lived access tokens. Load the current user and verify `is_active` and current role on every request. Implement the refresh scheme approved in D-010 (short-lived signed access JWT plus opaque random refresh token stored hashed server-side, rotated on use, with reuse detection and revocation; Secure, HttpOnly, SameSite cookie if deployment and browser model support it). Apply the single deterministic email-normalization rule proposed in D-011 (octet-based limits, IDNA2008/UTS #46 non-transitional, shared application normalizer) before storage, uniqueness checks, and login lookup. Hash passwords with Argon2id or bcrypt using a maintained implementation. Rate-limit login and refresh. Never log credentials or tokens. Treat email as personal data and do not expose or log it beyond authorized DTOs and operational need.
+- **Database-level protection:** Store only canonical normalized email in `users.email` with a PostgreSQL unique constraint; reject non-lowercase stored forms. Store only password hashes. Store hashed refresh token identifiers, rotation state, expiry, and revocation state; never store raw refresh tokens.
 - **API-level protection:** Require bearer authentication on protected routes. Registration/account-update endpoints may return normal validation errors for malformed input without exposing DB internals or other accounts' data. Login is different: after login processing begins, malformed/unnormalizable email, unknown email, wrong password, and disabled account return the same generic `401` with the same message shape (no account-existence signal). Request-shape validation before credential authentication (malformed JSON/wrong field types) may return `400` but must not perform account lookup or disclose account state. Do not trust roles or user IDs from request bodies. Reject disabled accounts. Do not add a `username` login path without an approved successor decision.
 - **Automated test:** Cover valid login, invalid password, disabled user, malformed identifier, normalization collision attempts, expired token, wrong algorithm, wrong issuer/audience, revoked refresh token, refresh replay, role change after token issuance, password-hash storage, rate limits, and absence of credentials, tokens, and unnecessary email PII from logs. Also verify login returns the same generic `401` for malformed/unknown/wrong-password/disabled-account cases and that pre-auth request-shape `400` does not leak account state.
 
@@ -126,8 +126,8 @@ The following issues are design gaps found in the repository and its review evid
 
 - Validate JWT signature and an explicit allowed algorithm.
 - Validate issuer, audience, expiry, not-before, and issued-at claims.
-- Use short-lived access tokens and the refresh scheme selected in D-010.
-- If refresh tokens are used, store only hashed token identifiers, rotate on use, detect reuse, and support revocation.
+- Use short-lived signed access tokens and the refresh scheme approved in D-010.
+- Store only hashed refresh token identifiers, rotate on use, detect reuse, and support revocation.
 - Load the current user and verify the account is active and the current role.
 - Normalize authentication email with the single D-011 rule before storage, uniqueness checks, and login lookup; PostgreSQL uniqueness is authoritative.
 - Hash passwords with Argon2id or bcrypt using a maintained implementation.
@@ -194,7 +194,7 @@ The following issues are design gaps found in the repository and its review evid
 - Acquire locks in a consistent order to reduce deadlocks.
 - Retry transient serialization or deadlock failures only for safe idempotent commands, with bounded backoff.
 - Do not hold a database transaction open during AI calls or streaming.
-- Emit external updates after commit or use a transactional outbox under D-015.
+- Emit external updates after commit; under D-015, no transactional outbox is added in the first implementation slice unless product requirements demand durable notification delivery.
 
 ## 9. Server restart and recovery
 

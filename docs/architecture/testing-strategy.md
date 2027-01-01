@@ -13,7 +13,7 @@ AI tests must run with no API key, network access, or live provider. Inject an `
 - Case state transition table and role/object permission policy, including wrong passenger and former agent.
 - Idempotency behavior: same key/same body replay; same key/different body conflict; scope isolation across actors and operations.
 - Message lifecycle: `PENDING`, `COMPLETED`, `FAILED`, and `CANCELLED`; no partial AI completion.
-- Reservation eligibility, cancellation reason validation, match rules, and delivery preconditions.
+- Reservation eligibility, cancellation reason validation, match rules (under D-026, a confirmed match is required when the matching workflow is active; explicit PM-approved product exception only), and delivery preconditions.
 - AI orchestration with fake success, timeout, provider error, cancellation, and malformed stream event. Verify the original passenger message persists and prompt context excludes notes, driver-private data, and other passengers' data.
 - Cursor pagination ordering and stable serialization of event payloads.
 - Stale-version handling and out-of-order response reconciliation.
@@ -60,7 +60,7 @@ Use real independent PostgreSQL connections and synchronized barriers, not mocke
 - Fail SSE client midstream; verify server task cancellation policy and persisted message state are deterministic.
 - Restart the application between request and retry; idempotency behavior must be database-backed, not process memory.
 - Restart during an AI run; verify the run has a deterministic terminal or recoverable state and never appears completed with partial output.
-- Fail notification delivery after database commit; if an outbox is approved under D-015, verify the row remains retryable and consumers deduplicate by event ID.
+- Fail notification delivery after database commit; D-015 approves no transactional outbox in the first implementation slice unless product requirements demand durable notification delivery. If durable delivery is later required, verify the outbox row remains retryable and consumers deduplicate by event ID.
 - If D-005 approves reservation expiry, test duplicate expiry-worker execution and crash between selection and update; only a transactional transition may release an item.
 
 ## 5. Privacy and AI tests
@@ -102,3 +102,7 @@ The suite must prove:
 - AI tests complete offline with credentials removed.
 - Authentication email normalization is deterministic, duplicate canonical identities are rejected by PostgreSQL, and malformed/unknown/wrong-password/disabled login responses are indistinguishable.
 - Every D-022 vocabulary-backed column rejects out-of-vocabulary values at the database layer.
+
+## 7. Gate separation
+
+Tests in this document are **implementation conformance gates**: they are required before claiming an implementation complete or merging feature work, but they are not substitutes for decision approval, required human review evidence, or independent human Pull Request review. Conversely, an `APPROVED` decision does not by itself prove that implementation tests pass. D-011 and D-022 acceptance criteria in [decision-register.md](decision-register.md) separate Decision Approval and Human Review Evidence from Implementation Conformance and Integration/Delivery for this reason.

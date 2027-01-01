@@ -5,6 +5,8 @@
 **Scope:** D-011 (Authentication identifier) and D-022 (Canonical role, status, and field vocabulary)  
 **Outcome:** Both decisions remain `PROPOSED`; no decision status or approval record was changed.
 
+**Post-review harmonization note (2027-01-01):** D-011 and D-022 still remain `PROPOSED` with no approval evidence or date. Other decisions referenced in this advisory record (D-007, D-010, D-014, D-015, D-018, D-019, D-025, and D-026) were subsequently approved by explicit Project Owner directive on 2027-01-01; see [decision-register.md § Approval log](../architecture/decision-register.md#approval-log), which also records their unresolved `UNKNOWN` reviewer evidence. The cross-document bullet referencing D-026 as an open product decision describes this 2026-12-31 review snapshot, not current status.
+
 ## Required reviewer assignments
 
 | Role | Required review | Current assignment | Review status |

@@ -70,7 +70,7 @@ Complete the current architecture review, update `decision-register.md`, and clo
 - Rate limiting and generic errors.
 - Authentication tests.
 
-**Dependencies:** I4; D-010 resolved.
+**Dependencies:** I4; D-010 approved.
 
 ### I6 — Implement shared authorization policies
 - Current authenticated actor.
@@ -92,7 +92,7 @@ Complete the current architecture review, update `decision-register.md`, and clo
 - Create/list/detail API.
 - PostgreSQL integration tests.
 
-**Dependencies:** I4; D-001, D-002, D-018 resolved.
+**Dependencies:** I4; D-001 and D-002 unresolved; D-018 approved (explicit transition table required before implementation).
 
 ### I8 — Implement case assignment history
 - CaseAssignment model.
@@ -153,7 +153,7 @@ Complete the current architecture review, update `decision-register.md`, and clo
 - Item/reservation state consistency.
 - PostgreSQL race tests.
 
-**Dependencies:** I8, I11, I12, I10; D-003, D-005, D-006 resolved.
+**Dependencies:** I8, I11, I12, I10; D-003, D-005, D-006 unresolved; D-026 approved (confirmed match required when the matching workflow is active; explicit PM-approved product exception only).
 
 ## Phase 5 — AI and real-time behavior
 
@@ -175,7 +175,7 @@ Complete the current architecture review, update `decision-register.md`, and clo
 - Cancellation on human assignment.
 - Tests for late chunks, disconnects, retries, and transfer.
 
-**Dependencies:** I14, I8; D-014 resolved.
+**Dependencies:** I14, I8; D-014 approved (v1 SSE limited to AI turns with persisted event or message IDs).
 
 ## Phase 6 — Delivery and integration
 
@@ -188,16 +188,16 @@ Complete the current architecture review, update `decision-register.md`, and clo
 - Receipt replay policy.
 - Failure injection and response-loss retry tests.
 
-**Dependencies:** I8, I9, I10, I13; D-007 and D-008 resolved.
+**Dependencies:** I8, I9, I10, I13; D-007 approved (agent-recorded handoff; no proof in v1); D-008 unresolved.
 
 ### I17 — Implement notification outbox if required
-- Only create this issue if D-015 selects durable notification delivery.
+- Only create this issue if product requirements demand durable notification delivery; D-015 approves no outbox in the first implementation slice otherwise.
 - Outbox row in business transaction.
 - Worker lease/retry.
 - Unique event IDs and idempotent consumer.
 - Crash/restart tests.
 
-**Dependencies:** D-015 resolved; relevant event contracts stable.
+**Dependencies:** Durable-delivery product requirement; relevant event contracts stable (D-015 approved).
 
 ### I18 — End-to-end acceptance suite
 - Passenger report to AI.

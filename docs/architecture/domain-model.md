@@ -1,6 +1,6 @@
 # Domain Model
 
-**Status:** Consolidation baseline; unresolved product and architecture choices are linked to [decision-register.md](decision-register.md); the authentication identifier and vocabulary baseline remain pending D-011 and D-022
+**Status:** Consolidation baseline; decisions are governed by their status and approval evidence in [decision-register.md](decision-register.md) (§ Approval log); the authentication identifier and vocabulary baseline remain pending D-011 and D-022
 **Authority:** This is the single domain-model document. Database tables, columns, and constraints are defined in [database-design.md](database-design.md).
 
 ## 1. Domain principles
@@ -21,7 +21,7 @@
 | Support Agent | `User` with role `SUPPORT_AGENT` | May use support workflows; owner-only operations require the current open case assignment. |
 | AI Assistant | External service role, not a `User` | Produces assistant messages and summaries through the backend provider boundary. |
 
-The initial role set is `PASSENGER` and `SUPPORT_AGENT` (D-022 vocabulary baseline). A supervisor or administrator role is not part of the baseline; see D-019. `AGENT` is a message/actor type, not a user role.
+The initial role set is `PASSENGER` and `SUPPORT_AGENT` (D-022 vocabulary baseline). Under D-019, no supervisor or administrator role and no case workload limit are added in v1. `AGENT` is a message/actor type, not a user role.
 
 ## 3. Entities and keys
 
@@ -77,7 +77,7 @@ AI_ACTIVE -> WAITING_FOR_AGENT -> IN_PROGRESS -> CLOSED
 - `AI_ACTIVE`: the case is being handled by the AI assistant.
 - `WAITING_FOR_AGENT`: human support has been requested and the case is eligible for claim.
 - `IN_PROGRESS`: a support agent owns the case through one open assignment.
-- `CLOSED`: terminal state in the consolidation baseline. Reopening and duplicate-case policy remain open in D-018.
+- `CLOSED`: terminal state under D-018; no reopen in v1, and a new report creates a new case. An explicit transition table is required before implementation, and no uniqueness constraint on passenger, trip, or item is added until duplicate-report policy is decided.
 
 The current-owner pointer must match the one open assignment and must be null outside `IN_PROGRESS`.
 
@@ -107,7 +107,7 @@ CANDIDATE -> REJECTED
 CONFIRMED -> REJECTED
 ```
 
-A confirmed match records the comparison decision; it does not itself reserve the item.
+A confirmed match records the comparison decision; it does not itself reserve the item. Under D-026, a confirmed match is required when the matching workflow is active; an explicit PM-approved product exception is the only path to reservation without a match.
 
 ### 6.5 Model run and summary
 
